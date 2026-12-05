@@ -4071,5 +4071,100 @@
   "where": [
    "NewsWidget.java"
   ]
+ },
+ "{0}. High {1}, low {2} · OK shows details": {
+  "where": [
+   "WeatherDetail.java"
+  ]
+ },
+ "Feels like": {
+  "where": [
+   "WeatherDetail.java"
+  ]
+ },
+ "Humidity": {
+  "where": [
+   "WeatherDetail.java"
+  ]
+ },
+ "Wind": {
+  "where": [
+   "WeatherDetail.java"
+  ]
+ },
+ "Precipitation": {
+  "where": [
+   "WeatherDetail.java"
+  ]
+ },
+ "UV index": {
+  "where": [
+   "WeatherDetail.java"
+  ]
+ },
+ "Sunrise": {
+  "where": [
+   "WeatherDetail.java"
+  ]
+ },
+ "Sunset": {
+  "where": [
+   "WeatherDetail.java"
+  ]
+ },
+ "Next 24 hours": {
+  "where": [
+   "WeatherDetail.java"
+  ]
+ },
+ "Next 7 days": {
+  "where": [
+   "WeatherDetail.java"
+  ]
+ },
+ "OK or Back closes": {
+  "where": [
+   "WeatherDetail.java"
+  ]
+ },
+ "N": {
+  "where": [
+   "WeatherDetail.java"
+  ]
+ },
+ "NE": {
+  "where": [
+   "WeatherDetail.java"
+  ]
+ },
+ "E": {
+  "where": [
+   "WeatherDetail.java"
+  ]
+ },
+ "SE": {
+  "where": [
+   "WeatherDetail.java"
+  ]
+ },
+ "S": {
+  "where": [
+   "WeatherDetail.java"
+  ]
+ },
+ "SW": {
+  "where": [
+   "WeatherDetail.java"
+  ]
+ },
+ "W": {
+  "where": [
+   "WeatherDetail.java"
+  ]
+ },
+ "NW": {
+  "where": [
+   "WeatherDetail.java"
+  ]
  }
 }

@@ -15,7 +15,7 @@ import org.json.*;
 /** Weather where the TV is (Places: the city of its internet connection, the time zone's main city, or one picked
  *  in Settings): no location permission. Forecasts come from Open-Meteo (open-meteo.com, free, no account or key);
  *  the request carries only the city's rounded coordinates. The last forecast is kept, so Home shows it at once
- *  and offline. OK switches between the next hours and the coming days. */
+ *  and offline. OK opens the weather in detail (WeatherDetail). */
 final class WeatherWidget extends Widget {
     static final long FRESH=30*60000L;
     static final float PAD=18,SLOTS_Y=114;
@@ -40,7 +40,7 @@ final class WeatherWidget extends Widget {
         error=text("",12.5f,ink(0x99),"sans-serif");error.setGravity(Gravity.CENTER);error.setVisibility(GONE);addView(error,pos(w-PAD*2,16,PAD,134));
         setFocusable(true);setFocusableInTouchMode(true);setSoundEffectsEnabled(false);setPivotX(px(w/2));setPivotY(px(WidgetBoard.ROW_H/2));
         setOnFocusChangeListener((v,f)->{focused=f;paintFocus();if(f){heroNow();host.step(0);}});
-        setOnClickListener(v->{host.open();press(this,1.04f);if(data==null){load(true);return;}daily=!daily;fillSlots(true);heroNow();});
+        setOnClickListener(v->{host.open();press(this,1.04f);if(data==null){load(true);return;}new WeatherDetail(host,place()).show();});
         try{String raw=host.prefs().getString("weather_json","");if(!raw.isEmpty()&&key(place()).equals(host.prefs().getString("weather_key",""))){data=new JSONObject(raw);fill();}}catch(JSONException ignored){}
         if(data==null)placeholder();
     }
@@ -146,7 +146,7 @@ final class WeatherWidget extends Widget {
         if(data==null){host.hero("weather",city(),error.getVisibility()==VISIBLE?L.f("{0}. OK tries again.",error.getText()):"Loading the forecast…");return;}
         try{JSONObject now=data.getJSONObject("current"),day=data.getJSONObject("daily");
             String title=city()+"  "+deg(now.getDouble("temperature_2m"));
-            String detail=L.f(daily?"{0}. High {1}, low {2} · OK shows the next hours":"{0}. High {1}, low {2} · OK shows the next days",L.t(Glyph.weatherName(now.optInt("weather_code"))),deg(day.getJSONArray("temperature_2m_max").getDouble(0)),deg(day.getJSONArray("temperature_2m_min").getDouble(0)));
+            String detail=L.f("{0}. High {1}, low {2} · OK shows details",L.t(Glyph.weatherName(now.optInt("weather_code"))),deg(day.getJSONArray("temperature_2m_max").getDouble(0)),deg(day.getJSONArray("temperature_2m_min").getDouble(0)));
             host.hero("weather:"+daily,title,detail);
         }catch(JSONException ignored){}
     }
