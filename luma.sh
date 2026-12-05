@@ -35,7 +35,7 @@ build)
     bash build.sh ;;
 install)
     pick_device
-    [ -f dist/luma-tv.apk ] || bash build.sh
+    bash build.sh   # immer neu bauen, damit Aenderungen am Code mitkommen
     adb -s "$DEVICE" install --no-incremental -r dist/luma-tv.apk ;;
 home)
     pick_device
