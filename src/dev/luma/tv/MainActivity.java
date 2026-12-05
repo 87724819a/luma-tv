@@ -299,9 +299,11 @@ public final class MainActivity extends Activity {
         content.animate().alpha(0).setDuration(220).setInterpolator(ease).withEndAction(()->{if(!started){content.setAlpha(1);return;}showPage(page,true);content.setAlpha(0);content.animate().alpha(1).setDuration(420).setInterpolator(ease).start();}).start();
     }
     private int homeLayout(){return Math.max(FULL_HOME,Math.min(TWELVE_APPS,prefs.getInt(HOME_LAYOUT,FULL_HOME)));}
-    /** How many favourites Home shows: twelve in two rows with the Twelve apps layout, else six. */
-    private int homeApps(){return homeLayout()==TWELVE_APPS?12:6;}
-    private boolean twelveHome(){return page.equals("home")&&homeLayout()==TWELVE_APPS;}
+    /** How many favourites Home shows: twelve in two rows with Full Home and Twelve apps, else six. */
+    private int homeApps(){int l=homeLayout();return l==TWELVE_APPS||l==FULL_HOME?12:6;}
+    private boolean twelveHome(){return page.equals("home")&&homeApps()==12;}
+    /** Full Home with twelve apps: the widget row is drawn smaller so both rows of apps fit under it. */
+    private static final float SMALL_WIDGETS=.65f;
     private boolean minimalHome(){return page.equals("home")&&homeLayout()==WALLPAPER_ONLY;}
     private boolean compactHome(){return page.equals("home")&&homeLayout()==THREE_APPS;}
     private void focusMinimalNavigation(){tabs.get(1).requestFocus();}
@@ -599,7 +601,8 @@ public final class MainActivity extends Activity {
         ArrayList<ArrayList<String>> layout=home&&homeLayout==FULL_HOME?WidgetBoard.pages(prefs,house,InputsWidget.available(this,prefs)):new ArrayList<>();
         boolean housePage=false;for(ArrayList<String> p:layout)housePage|=p.contains("house");
         boolean scenesOnly=home&&house&&!Promo.on&&(compact||homeLayout==SIX_APPS); // the promo demo never shows the owner's scenes
-        content.addView(hero,pos(864,88,48,home?(!layout.isEmpty()||scenesOnly?96:twelve?160:272):100));
+        boolean smallWidgets=twelve&&!layout.isEmpty();
+        content.addView(hero,pos(864,88,48,home?(smallWidgets?72:!layout.isEmpty()||scenesOnly?96:twelve?160:272):100));
         if(minimal)hero.setVisibility(View.GONE);
         heroKey=home?"@greeting":"";
         remoteBadge=null;remoteBadgeUrl=null;if(home)syncRemoteBadge();
@@ -629,16 +632,20 @@ public final class MainActivity extends Activity {
         }
         if(home&&!layout.isEmpty()){
             board=new WidgetBoard(this,boardHost,layout,homePage);homePage=board.index;
-            content.addView(board,pos(WidgetBoard.W,WidgetBoard.H,0,0));
+            if(smallWidgets){
+                // Scaled from the left edge of the apps, so widgets and apps line up; the row starts under the greeting.
+                board.setPivotX(px(WidgetBoard.X));board.setPivotY(0);board.setScaleX(SMALL_WIDGETS);board.setScaleY(SMALL_WIDGETS);
+                content.addView(board,pos(WidgetBoard.W,WidgetBoard.H,0,162-WidgetBoard.ROW_Y*SMALL_WIDGETS));
+            }else content.addView(board,pos(WidgetBoard.W,WidgetBoard.H,0,0));
             if(houseWidgets!=null&&!board.onHouse()){houseWidgets.setVisibility(View.INVISIBLE);houseWidgets.setActive(false);}
             board.setActive(started);
         }
         scroll=new ScrollView(this); scroll.setFillViewport(false); scroll.setClipChildren(false); scroll.setClipToPadding(false);
         scroll.setVerticalScrollBarEnabled(false); scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         rows=new LinearLayout(this); rows.setOrientation(LinearLayout.VERTICAL); rows.setClipChildren(false); rows.setClipToPadding(false);
-        rows.setPadding(px(48),px(home?16:10),compact?0:px(48),px(30));
+        rows.setPadding(px(48),px(home&&!smallWidgets?16:10),compact?0:px(48),px(home&&twelve?8:30));
         scroll.addView(rows,new ScrollView.LayoutParams(-1,-2));
-        content.addView(scroll,pos(compact?516:960, home ? (twelve?262:150) : 330,0,home ? (twelve?276:388) : 200));
+        content.addView(scroll,pos(compact?516:960, home ? (smallWidgets?250:twelve?262:150) : 330,0,home ? (smallWidgets?290:twelve?276:388) : 200));
         renderAppShelf(focus);
         animatePage(previous,transition);
     }
