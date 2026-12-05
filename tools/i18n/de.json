@@ -694,5 +694,22 @@
  "W": "W",
  "NW": "NW",
  "Move": "Bewegen",
- "Arrows move it. OK puts it down.": "Mit den Pfeilen bewegen. OK legt die App ab."
+ "Arrows move it. OK puts it down.": "Mit den Pfeilen bewegen. OK legt die App ab.",
+ "Statistics": "Statistik",
+ "7 days": "7 Tage",
+ "30 days": "30 Tage",
+ "No app opened in this period yet.": "In diesem Zeitraum wurde noch keine App geöffnet.",
+ "Total": "Gesamt",
+ "By hour": "Nach Uhrzeit",
+ "By weekday": "Nach Wochentag",
+ "{0} h {1} min": "{0} Std. {1} Min.",
+ "{0} min": "{0} Min.",
+ "Average {0}": "Ø {0}",
+ "Last opened {0}": "Zuletzt {0}",
+ "CSV: Android/data/dev.luma.tv/files/luma-statistik.csv": "CSV: Android/data/dev.luma.tv/files/luma-statistik.csv",
+ "Usage time needs Usage access once: adb shell appops set dev.luma.tv GET_USAGE_STATS allow": "Für die Nutzungsdauer einmal den Nutzungszugriff freigeben: adb shell appops set dev.luma.tv GET_USAGE_STATS allow",
+ "{0} starts": {
+  "one": "{0} Start",
+  "other": "{0} Starts"
+ }
 }

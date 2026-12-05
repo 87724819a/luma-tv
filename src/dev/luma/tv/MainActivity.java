@@ -157,6 +157,7 @@ public final class MainActivity extends Activity {
         if(board!=null){board.setActive(true);board.refresh();}
         if(page.equals("settings")&&overlay==null&&remoteAccess!=RemoteControl.enabled(this)){View f=getCurrentFocus();int row=f!=null&&content.getTag() instanceof ArrayList?((ArrayList<?>)content.getTag()).indexOf(f):-1;showPage("settings",row<0);if(row>=0)controlsFocus(row);}
         else if(page.equals("home"))syncRemoteBadge();
+        else if(page.equals("stats")&&overlay==null)showPage("stats",false);
     }
     /* ---------- Memory while Home is out of sight ---------- */
     private boolean stopped;
@@ -318,8 +319,8 @@ public final class MainActivity extends Activity {
     private void syncSnowfall(){
         if(wallpaper==null)return;
         HolidayArt art=holidayArt(wallpaper.requestedStyle);
-        boolean show=started&&snowFalling()&&art!=null&&art.snow!=SNOW_NONE&&(holidayPicking||(!page.equals("settings")&&overlay==null));
-        float sky=started&&art!=null&&art.snow!=SNOW_NONE&&(holidayPicking||(!page.equals("settings")&&overlay==null))?fireworks():-1;
+        boolean show=started&&snowFalling()&&art!=null&&art.snow!=SNOW_NONE&&(holidayPicking||(!panelPage()&&overlay==null));
+        float sky=started&&art!=null&&art.snow!=SNOW_NONE&&(holidayPicking||(!panelPage()&&overlay==null))?fireworks():-1;
         wallpaper.setSnow(show,sky,(show||sky>=0)&&hasWindowFocus()&&motion());
     }
     private boolean revealed;
@@ -429,8 +430,8 @@ public final class MainActivity extends Activity {
         brand = text("luma", 23, Color.WHITE, "sans-serif-medium"); brand.setVisibility(View.GONE);
         root.addView(brand, pos(120, 32, 48, 29));
         LinearLayout navigation = new LinearLayout(this); navigation.setGravity(Gravity.CENTER);
-        String[] titles = {"Home", "Apps", "Settings"};
-        String[] pages = {"home", "apps", "settings"};
+        String[] titles = {"Home", "Apps", "Statistics", "Settings"};
+        String[] pages = {"home", "apps", "stats", "settings"};
         for (int i=0;i<titles.length;i++) {
             final int index=i;
             TextView tab = text(titles[i], 14, 0xB3FFFFFF, "sans-serif-medium");
@@ -540,7 +541,7 @@ public final class MainActivity extends Activity {
         for(App app:found)index.put(app.pkg,app);
         appIndex=index;
         loaded=complete;
-        if(overlay==null&&!page.equals("settings"))renderAppShelf(focus);
+        if(overlay==null&&!panelPage())renderAppShelf(focus);
     }
 
     private void saveHomeArt(){
@@ -592,9 +593,10 @@ public final class MainActivity extends Activity {
         wallpaper.update();wallpaper.rest();wallpaper.syncAmbient();syncSnowfall();
         festiveShown=christmasMode()+"|"+homeStyle()+"|"+snowOnIcons();
         // Settings' scrim fades with the page change, as the page itself does, instead of switching at once.
-        sceneryShade.animate().cancel();float shade=page.equals("settings")?1:0;
+        sceneryShade.animate().cancel();float shade=panelPage()?1:0;
         if(transition)sceneryShade.animate().alpha(shade).setDuration(320).setInterpolator(ease).start();else sceneryShade.setAlpha(shade);
         if (page.equals("settings")) { settings(focus); animatePage(previous,transition); return; }
+        if (page.equals("stats")) { statsPage(focus); animatePage(previous,transition); return; }
         boolean home=page.equals("home"), compact=compactHome(), twelve=twelveHome();
         hero=new FrameLayout(this){@Override public boolean hasOverlappingRendering(){return false;}};
         heroTitle=text(home ? welcome() : "All your apps", 42, ink(0xFF), "sans-serif-medium");
@@ -699,14 +701,13 @@ public final class MainActivity extends Activity {
 
     private void animatePage(String previous,boolean transition) {
         if(!transition)return;
-        int before=previous.equals("home")?0:previous.equals("apps")?1:2;
-        int after=page.equals("home")?0:page.equals("apps")?1:2;
+        int before=pageIndex(previous),after=pageIndex(page);
         float direction=after>=before?1:-1;
         // Animate real element bounds rather than blending two full-screen textures.
         // This preserves the soft page entrance within a small TV chip's fill-rate budget.
         ArrayList<View> entering=new ArrayList<>();
         for(int i=0;i<content.getChildCount();i++)if(!(content.getChildAt(i) instanceof ScrollView)&&!"scroll-frame".equals(content.getChildAt(i).getTag()))entering.add(content.getChildAt(i));
-        if(page.equals("settings")) {
+        if(panelPage()) {
             Object tag=content.getTag();if(tag instanceof ArrayList)for(Object row:(ArrayList<?>)tag)if(row instanceof View)entering.add((View)row);
         } else {
             for(int i=0;i<rows.getChildCount();i++)if(rows.getChildAt(i) instanceof TextView)entering.add(rows.getChildAt(i));
@@ -724,6 +725,7 @@ public final class MainActivity extends Activity {
 
     private Tile focusTarget(){for(Tile tile:tiles)if(tile.app.pkg.equals(selectedPackage))return tile;return tiles.isEmpty()?null:tiles.get(0);}
     private void focusFirst() {
+        if(page.equals("stats")){if(!statsPills.isEmpty())statsPills.get(statsRange).requestFocus();return;}
         Tile target=focusTarget();if(target==null)return;
         // Already focused: no focus change will come to use up holdGreeting, and the next move would keep the greeting.
         if(target.hasFocus()){holdGreeting=false;return;}
@@ -902,6 +904,7 @@ public final class MainActivity extends Activity {
     }
     /** Apps opened from Luma, newest first: Up Next falls back to them without usage access. */
     private void remember(String pkg){
+        Stats.launched(this,pkg);
         ArrayList<String> list=new ArrayList<>();list.add(pkg+":"+System.currentTimeMillis());
         for(String e:prefs.getString("recent","").split(","))if(!e.isEmpty()&&!e.startsWith(pkg+":")&&list.size()<12)list.add(e);
         prefs.edit().putString("recent",String.join(",",list)).apply();
@@ -958,7 +961,10 @@ public final class MainActivity extends Activity {
     private View tabIndicator;private GradientDrawable tabIndicatorShape;private ValueAnimator tabMove;private int tabColor=0x24FFFFFF;
     private int firstVisibleTab(){for(int i=0;i<tabs.size();i++)if(tabs.get(i).getVisibility()==View.VISIBLE)return i;return 0;}
     private int focusedTab(){for(int i=0;i<tabs.size();i++)if(tabs.get(i).hasFocus())return i;return -1;}
-    private int pageTab(){return page.equals("apps")?1:page.equals("settings")?2:0;}
+    private int pageTab(){return pageIndex(page);}
+    private static int pageIndex(String p){return p.equals("apps")?1:p.equals("stats")?2:p.equals("settings")?3:0;}
+    /** Settings and Statistics: pages of panels over a dimmed wallpaper, without the app shelf. */
+    private boolean panelPage(){return page.equals("settings")||page.equals("stats");}
     /** Slides the tab pill under the focused tab (white), or the current page's tab (glass) when focus is elsewhere. */
     private void moveTabIndicator(boolean animate){
         if(tabIndicator==null||tabs.isEmpty())return;
@@ -997,7 +1003,7 @@ public final class MainActivity extends Activity {
         o.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);o.animate().cancel();
         if(motion()){o.animate().alpha(0).setDuration(180).start();root.postDelayed(()->root.removeView(o),200);}else root.removeView(o);
         if(overlayReturn!=null){View r=overlayReturn;overlayReturn=null;root.post(r::requestFocus);}
-        if(!page.equals("settings"))renderAppShelf(false);
+        if(!panelPage())renderAppShelf(false);
     }
     private void trapFocus(boolean on){int mode=on?ViewGroup.FOCUS_BLOCK_DESCENDANTS:ViewGroup.FOCUS_BEFORE_DESCENDANTS;content.setDescendantFocusability(mode);((ViewGroup)nav()).setDescendantFocusability(mode);}
     private FrameLayout openOverlay(int scrim){
@@ -1249,6 +1255,154 @@ public final class MainActivity extends Activity {
             saveHomeArt();
             selectedPackage=app.pkg;showPage(page,true);
         });
+    }
+
+    /* ---------- Statistics ---------- */
+    /** The Statistics tab: the most used apps for today, 7 or 30 days on the left, and on the right the totals (or
+     *  the focused app's) with when in the day and the week the TV is used. Data: Stats, kept only on this TV. */
+    private int statsRange=1;
+    private final ArrayList<View> statsPills=new ArrayList<>();
+    private LinearLayout statsList;private FrameLayout statsCard;
+    private ArrayList<Stats.Session> statsSessions=new ArrayList<>();
+    private static final String[] RANGES={"Today","7 days","30 days"};
+    private long rangeStart(int range){
+        Calendar c=Calendar.getInstance();c.set(Calendar.HOUR_OF_DAY,0);c.set(Calendar.MINUTE,0);c.set(Calendar.SECOND,0);c.set(Calendar.MILLISECOND,0);
+        c.add(Calendar.DAY_OF_YEAR,range==0?0:range==1?-6:-29);return c.getTimeInMillis();
+    }
+    private void statsPage(boolean focus){
+        TextView title=text("Statistics",42,ink(0xFF),"sans-serif-medium");title.setLetterSpacing(-.035f);shadow(title,10);
+        content.addView(title,pos(450,52,48,84));
+        ArrayList<View> entering=new ArrayList<>();content.setTag(entering);
+        LinearLayout pills=new LinearLayout(this);pills.setClipChildren(false);pills.setClipToPadding(false);statsPills.clear();
+        for(int i=0;i<RANGES.length;i++){
+            final int r=i;final TextView pill=text(RANGES[i],14,ink(0xD9),"sans-serif-medium");
+            pill.setGravity(Gravity.CENTER);pill.setPadding(px(18),0,px(18),0);
+            pill.setFocusable(true);pill.setFocusableInTouchMode(true);pill.setSoundEffectsEnabled(false);
+            Runnable paint=()->{boolean f=pill.hasFocus(),on=statsRange==r;
+                pill.setBackground(shape(f?0xFAFFFFFF:on?(light?0xD9FFFFFF:0x38FFFFFF):(light?0x66FFFFFF:0x14FFFFFF),17));
+                pill.setTextColor(f?0xFF111827:ink(on?0xFF:0xB3));};
+            pill.setTag(paint);
+            pill.setOnFocusChangeListener((v,f)->{
+                if(f&&statsRange!=r){statsRange=r;fillStats();}
+                for(View p:statsPills)((Runnable)p.getTag()).run();
+                if(f){navigationSound(r);showStatsCard(null);}
+            });
+            pill.setOnClickListener(v->sound());
+            pill.setOnKeyListener((v,key,e)->{
+                if(e.getAction()!=KeyEvent.ACTION_DOWN)return false;
+                if(key==KeyEvent.KEYCODE_DPAD_UP){tabs.get(2).requestFocus();return true;}
+                if(key==KeyEvent.KEYCODE_DPAD_DOWN){View first=statsList==null||statsList.getChildCount()==0?null:statsList.getChildAt(0);if(first!=null&&first.isFocusable())first.requestFocus();return true;}
+                return false;
+            });
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,px(34));if(i>0)lp.setMarginStart(px(8));
+            pills.addView(pill,lp);statsPills.add(pill);paint.run();
+        }
+        content.addView(pills,pos(-2,34,48,146));entering.add(pills);
+        statsList=new LinearLayout(this);statsList.setOrientation(LinearLayout.VERTICAL);statsList.setClipChildren(false);statsList.setClipToPadding(false);
+        content.addView(statsList,pos(470,336,48,196));entering.add(statsList);
+        statsCard=new FrameLayout(this);statsCard.setBackground(shape(glass(),22));
+        content.addView(statsCard,pos(382,352,530,146));entering.add(statsCard);
+        fillStats();
+        if(focus)statsPills.get(statsRange).requestFocus();
+        // Android's newest events and the CSV copy, away from the UI; the page refreshes when they are in.
+        final HashMap<String,String> labels=new HashMap<>();for(App a:apps)labels.put(a.pkg,a.label);
+        WidgetBoard.IO.execute(()->{
+            Stats.importUsage(this);Stats.export(this,labels);
+            runOnUiThread(()->{
+                if(isDestroyed()||!page.equals("stats")||overlay!=null)return;
+                View f=getCurrentFocus();boolean onList=f!=null&&f.getParent()==statsList;
+                fillStats();
+                if(onList)statsPills.get(statsRange).requestFocus();
+            });
+        });
+    }
+    private void fillStats(){
+        if(statsList==null)return;
+        statsSessions=Stats.since(this,rangeStart(statsRange));
+        final boolean timed=Stats.durations(this);
+        final HashMap<String,long[]> per=new HashMap<>(); // count, time, last opened
+        for(Stats.Session s:statsSessions){long[] a=per.get(s.pkg);if(a==null){a=new long[3];per.put(s.pkg,a);}a[0]++;a[1]+=s.length();a[2]=Math.max(a[2],s.start);}
+        ArrayList<String> top=new ArrayList<>(per.keySet());
+        Collections.sort(top,(x,y)->{long[] a=per.get(x),b=per.get(y);int c=timed?Long.compare(b[1],a[1]):0;return c!=0?c:Long.compare(b[0],a[0]);});
+        statsList.removeAllViews();
+        if(top.isEmpty()){
+            TextView none=text("No app opened in this period yet.",15,ink(0xBB),"sans-serif");
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,px(30));lp.setMarginStart(px(4));statsList.addView(none,lp);
+        }
+        long best=1;for(String k:top)best=Math.max(best,timed?per.get(k)[1]:per.get(k)[0]);
+        for(int i=0;i<Math.min(8,top.size());i++){
+            final String pkg=top.get(i);long[] a=per.get(pkg);App app=appIndex.get(pkg);
+            final FrameLayout row=new FrameLayout(this);row.setFocusable(true);row.setFocusableInTouchMode(true);row.setSoundEffectsEnabled(false);
+            View dot=new View(this);GradientDrawable d=new GradientDrawable();d.setShape(GradientDrawable.OVAL);d.setColor(app!=null?app.color|0xFF000000:0xFF8E8E93);d.setStroke(Math.max(1,px(.6f)),0x33FFFFFF);dot.setBackground(d);
+            row.addView(dot,pos(12,12,14,12));
+            final TextView name=text(app!=null?app.label:pkg,15,ink(0xFF),"sans-serif-medium");row.addView(name,pos(200,20,36,8));
+            final View track=new View(this);track.setBackground(shape(ink(0x1F),3));row.addView(track,pos(110,6,244,15));
+            View fill=new View(this);fill.setBackground(shape(0xFF0A84FF,3));row.addView(fill,pos(Math.max(4,110f*(timed?a[1]:a[0])/best),6,244,15));
+            final TextView value=text(timed?duration(a[1]):L.p(a[0],"1 start","{0} starts"),13,ink(0x99),"sans-serif-medium");value.setGravity(Gravity.END);
+            row.addView(value,pos(96,18,362,9));
+            final int rank=i;
+            Runnable paint=()->{boolean f=row.hasFocus();row.setBackground(shape(f?0xFAFFFFFF:light?0x8CFFFFFF:0x14FFFFFF,12));
+                name.setTextColor(f?0xFF111827:ink(0xFF));value.setTextColor(f?0xFF5B6472:ink(0x99));};
+            paint.run();
+            row.setOnFocusChangeListener((v,f)->{paint.run();row.animate().cancel();
+                if(motion())row.animate().scaleX(f?1.02f:1).scaleY(f?1.02f:1).setDuration(300).setInterpolator(spring).start();else{row.setScaleX(1);row.setScaleY(1);}
+                row.setElevation(px(f?10:0));if(f){navigationSound(rank);showStatsCard(pkg);}});
+            row.setOnClickListener(v->{sound();if(app!=null)launch(app);});
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,px(36));lp.bottomMargin=px(5);statsList.addView(row,lp);
+        }
+        for(View p:statsPills)((Runnable)p.getTag()).run();
+        showStatsCard(null);
+    }
+    /** The card on the right: the totals of the period, or one app's. */
+    private void showStatsCard(String pkg){
+        if(statsCard==null)return;
+        statsCard.removeAllViews();
+        boolean timed=Stats.durations(this);
+        long count=0,time=0,last=0;float[] hours=new float[24],days=new float[7];
+        Calendar c=Calendar.getInstance();
+        for(Stats.Session s:statsSessions){
+            if(pkg!=null&&!pkg.equals(s.pkg))continue;
+            count++;time+=s.length();last=Math.max(last,s.start);
+            c.setTimeInMillis(s.start);float weight=timed?Math.max(1,s.length()/60000f):1;
+            hours[c.get(Calendar.HOUR_OF_DAY)]+=weight;days[(c.get(Calendar.DAY_OF_WEEK)+5)%7]+=weight; // Monday first
+        }
+        App app=pkg==null?null:appIndex.get(pkg);
+        statsCard.addView(text(pkg==null?"Total":app!=null?app.label:pkg,19,ink(0xFF),"sans-serif-medium"),pos(342,24,20,18));
+        statsCard.addView(text(L.p(count,"1 start","{0} starts")+(timed?"  ·  "+duration(time):""),14,ink(0xC2),"sans-serif"),pos(342,18,20,48));
+        if(pkg!=null&&count>0){
+            String when=new SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(Lang.locale(),"EEEdMMMHHmm"),Lang.locale()).format(new Date(last));
+            statsCard.addView(text((timed?L.f("Average {0}",duration(time/count))+"  ·  ":"")+L.f("Last opened {0}",when),12.5f,ink(0x99),"sans-serif"),pos(342,16,20,70));
+        }
+        statsCard.addView(text("By hour",12,ink(0xB3),"sans-serif-medium"),pos(200,15,20,100));
+        String[] hourLabels=new String[24];for(int h=0;h<24;h+=3)hourLabels[h]=String.valueOf(h);
+        statsCard.addView(new Bars(hours,hourLabels),pos(342,72,20,120));
+        if(statsRange>0){
+            statsCard.addView(text("By weekday",12,ink(0xB3),"sans-serif-medium"),pos(200,15,20,204));
+            String[] names=new java.text.DateFormatSymbols(Lang.locale()).getShortWeekdays(),dayLabels=new String[7];
+            for(int i=0;i<7;i++)dayLabels[i]=names[(i+1)%7+1].replace(".","");
+            statsCard.addView(new Bars(days,dayLabels),pos(342,62,20,224));
+        }
+        TextView foot=text(timed?"CSV: Android/data/dev.luma.tv/files/luma-statistik.csv":"Usage time needs Usage access once: adb shell appops set dev.luma.tv GET_USAGE_STATS allow",10.5f,ink(0x80),"sans-serif");
+        foot.setSingleLine(false);foot.setMaxLines(2);statsCard.addView(foot,pos(342,30,20,304));
+    }
+    private String duration(long ms){
+        long minutes=Math.round(ms/60000.0);
+        if(minutes<60)return L.f("{0} min",Math.max(ms>0?1:0,minutes));
+        return L.f("{0} h {1} min",minutes/60,minutes%60);
+    }
+    /** A small bar chart: one bar per value, scaled to the largest, with labels under some of them. */
+    private final class Bars extends View {
+        final float[] values;final String[] labels;final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);final RectF r=new RectF();
+        Bars(float[] values,String[] labels){super(MainActivity.this);this.values=values;this.labels=labels;paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(px(9.5f));}
+        @Override protected void onDraw(Canvas c){
+            float max=0;for(float v:values)max=Math.max(max,v);
+            float w=getWidth()/(float)values.length,labelH=px(14),h=getHeight()-labelH;
+            for(int i=0;i<values.length;i++){
+                float bh=max<=0||values[i]<=0?px(2):Math.max(px(3),h*values[i]/max);
+                r.set(i*w+w*.18f,h-bh,(i+1)*w-w*.18f,h);paint.setColor(values[i]>0?0xFF0A84FF:ink(0x1F));c.drawRoundRect(r,px(2),px(2),paint);
+                if(labels[i]!=null){paint.setColor(ink(0x80));c.drawText(labels[i],i*w+w/2,getHeight()-px(2),paint);}
+            }
+        }
     }
 
     /* ---------- Moving an app ---------- */
@@ -2054,7 +2208,7 @@ public final class MainActivity extends Activity {
                 if(toggle.equals("clock")){clock.setVisibility(!on?View.VISIBLE:View.GONE);dateLine.setVisibility(clock.getVisibility());}paint.run();}
             action.run();});
         row.setContentDescription(L.t(title));
-        row.setOnKeyListener((v,key,e)-> {if(e.getAction()==KeyEvent.ACTION_DOWN && key==KeyEvent.KEYCODE_DPAD_UP && parent.getChildAt(1)==row) {tabs.get(2).requestFocus();return true;}return false;});
+        row.setOnKeyListener((v,key,e)-> {if(e.getAction()==KeyEvent.ACTION_DOWN && key==KeyEvent.KEYCODE_DPAD_UP && parent.getChildAt(1)==row) {tabs.get(3).requestFocus();return true;}return false;});
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,px(44));lp.bottomMargin=px(6);parent.addView(row,lp);return row;
     }
     @Override public void onBackPressed() {
@@ -2307,7 +2461,7 @@ public final class MainActivity extends Activity {
             skyTrack.setTranslationX(0);skyTrack.setTranslationY(0);terrain.setTranslationX(0);terrain.setTranslationY(0);
         }
         private boolean ambientEligible() {
-            return started && hasWindowFocus() && !page.equals("settings") && requestedStyle!=2 && !wallpaperFixed(requestedStyle)
+            return started && hasWindowFocus() && !panelPage() && requestedStyle!=2 && !wallpaperFixed(requestedStyle)
                 && motion() && prefs.getBoolean("ambient",true) && sky.scene!=null && terrain.scene!=null;
         }
         void syncAmbient() {

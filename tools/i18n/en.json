@@ -4176,5 +4176,76 @@
   "where": [
    "MainActivity.java"
   ]
+ },
+ "Statistics": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "7 days": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "30 days": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "No app opened in this period yet.": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "Total": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "By hour": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "By weekday": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "{0} h {1} min": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "{0} min": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "Average {0}": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "Last opened {0}": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "CSV: Android/data/dev.luma.tv/files/luma-statistik.csv": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "Usage time needs Usage access once: adb shell appops set dev.luma.tv GET_USAGE_STATS allow": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "{0} starts": {
+  "where": [
+   "MainActivity.java"
+  ],
+  "one": "1 start"
  }
 }
