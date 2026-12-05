@@ -4342,5 +4342,90 @@
   "where": [
    "MainActivity.java"
   ]
+ },
+ "Loading the match…": {
+  "where": [
+   "MatchDetail.java"
+  ]
+ },
+ "Not started": {
+  "where": [
+   "MatchDetail.java"
+  ]
+ },
+ "Half time {0}": {
+  "where": [
+   "MatchDetail.java"
+  ]
+ },
+ "No goals": {
+  "where": [
+   "MatchDetail.java"
+  ]
+ },
+ "The goals appear here during the match.": {
+  "where": [
+   "MatchDetail.java"
+  ]
+ },
+ "penalty": {
+  "where": [
+   "MatchDetail.java"
+  ]
+ },
+ "own goal": {
+  "where": [
+   "MatchDetail.java"
+  ]
+ },
+ "{0} spectators": {
+  "where": [
+   "MatchDetail.java"
+  ]
+ },
+ "Goal difference {0}": {
+  "where": [
+   "MatchDetail.java"
+  ]
+ },
+ "Form": {
+  "where": [
+   "MatchDetail.java"
+  ]
+ },
+ "W@@form": {
+  "where": [
+   "MatchDetail.java"
+  ]
+ },
+ "D@@form": {
+  "where": [
+   "MatchDetail.java"
+  ]
+ },
+ "L@@form": {
+  "where": [
+   "MatchDetail.java"
+  ]
+ },
+ "No matches yet this season": {
+  "where": [
+   "MatchDetail.java"
+  ]
+ },
+ "Last meetings": {
+  "where": [
+   "MatchDetail.java"
+  ]
+ },
+ "No earlier meetings": {
+  "where": [
+   "MatchDetail.java"
+  ]
+ },
+ "{0} wins · {1} draws · {2} wins": {
+  "where": [
+   "MatchDetail.java"
+  ]
  }
 }

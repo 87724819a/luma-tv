@@ -730,5 +730,22 @@
  "Club": "Verein",
  "Pl.": "Sp.",
  "Diff.": "Diff.",
- "Pts.": "Pkt."
+ "Pts.": "Pkt.",
+ "Loading the match…": "Spiel wird geladen …",
+ "Not started": "Noch nicht angepfiffen",
+ "Half time {0}": "Halbzeit {0}",
+ "No goals": "Keine Tore",
+ "The goals appear here during the match.": "Die Tore erscheinen hier während des Spiels.",
+ "penalty": "Elfmeter",
+ "own goal": "Eigentor",
+ "{0} spectators": "{0} Zuschauer",
+ "Goal difference {0}": "Tordifferenz {0}",
+ "Form": "Form",
+ "W@@form": "S",
+ "D@@form": "U",
+ "L@@form": "N",
+ "No matches yet this season": "Noch keine Spiele in dieser Saison",
+ "Last meetings": "Letzte Duelle",
+ "No earlier meetings": "Keine früheren Duelle",
+ "{0} wins · {1} draws · {2} wins": "{0} Siege · {1} Remis · {2} Siege"
 }

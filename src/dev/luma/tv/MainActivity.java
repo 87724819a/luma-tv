@@ -1283,7 +1283,8 @@ public final class MainActivity extends Activity {
             if(key==KeyEvent.KEYCODE_DPAD_UP){tabs.get(2).requestFocus();return true;}
             int back=L.rtl()?KeyEvent.KEYCODE_DPAD_RIGHT:KeyEvent.KEYCODE_DPAD_LEFT,ahead=L.rtl()?KeyEvent.KEYCODE_DPAD_LEFT:KeyEvent.KEYCODE_DPAD_RIGHT;
             if(key==back||key==ahead){int g=fbShown()+(key==ahead?1:-1);if(g>=1&&g<=34){fbGroup=g;navigationSound(key==ahead?5:0);fillFootball();loadFootball(false);}return true;}
-            return key==KeyEvent.KEYCODE_DPAD_DOWN;
+            if(key==KeyEvent.KEYCODE_DPAD_DOWN){View first=fbList==null||fbList.getChildCount()==0?null:fbList.getChildAt(0);if(first!=null&&first.isFocusable())first.requestFocus();return true;}
+            return false;
         });
         content.addView(pill,pos(-2,34,48,146));entering.add(pill);
         fbList=new LinearLayout(this);fbList.setOrientation(LinearLayout.VERTICAL);content.addView(fbList,pos(470,340,48,190));entering.add(fbList);
@@ -1294,11 +1295,17 @@ public final class MainActivity extends Activity {
         loadFootball(false);
         handler.removeCallbacks(fbTick);handler.postDelayed(fbTick,60000);
     }
+    /** No match detail open over the page (it keeps its own focus). */
+    private boolean dialogFree(){return hasWindowFocus();}
     private void loadFootball(boolean force){
         if(fbLoading)return;fbLoading=true;final int group=fbGroup;
         WidgetBoard.IO.execute(()->{
             boolean ok=Football.refresh(prefs,group,force);
-            runOnUiThread(()->{fbLoading=false;fbFailed=!ok;if(isDestroyed()||!page.equals("football"))return;fillFootball();});
+            runOnUiThread(()->{fbLoading=false;fbFailed=!ok;if(isDestroyed()||!page.equals("football"))return;
+                View f=getCurrentFocus();int at=f!=null&&fbList!=null&&f.getParent()==fbList?fbList.indexOfChild(f):-1;
+                fillFootball();
+                if(at>=0&&dialogFree()){View again=fbList.getChildAt(Math.min(at,fbList.getChildCount()-1));if(again!=null&&again.isFocusable())again.requestFocus();else fbPill.requestFocus();}
+            });
         });
     }
     private void fillFootball(){
@@ -1312,15 +1319,25 @@ public final class MainActivity extends Activity {
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,px(30));lp.setMarginStart(px(4));fbList.addView(t,lp);
         }
         Locale l=Lang.locale();SimpleDateFormat day=new SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(l,"EEEHHmm"),l);
-        for(Football.Match m:matches){
-            FrameLayout row=new FrameLayout(this);
-            boolean fav=Football.favourite(m.home)||Football.favourite(m.away);
-            row.setBackground(shape(fav?(light?0x40DC052D:0x4DDC052D):(light?0x66FFFFFF:0x12FFFFFF),10));
+        final ArrayList<Football.Row> standings=Football.table(prefs.getString("fb_table_"+season,"[]"));
+        for(int i=0;i<matches.size();i++){
+            final Football.Match m=matches.get(i);final int rank=i;
+            final FrameLayout row=new FrameLayout(this);row.setFocusable(true);row.setFocusableInTouchMode(true);row.setSoundEffectsEnabled(false);
+            final boolean fav=Football.favourite(m.home)||Football.favourite(m.away);
             String when=m.live?L.t("Live"):m.finished?L.t("Final"):m.kickoff>0?day.format(new Date(m.kickoff)):"";
-            row.addView(text(when,11.5f,m.live?0xFFFF453A:ink(0x99),"sans-serif-medium"),pos(74,16,10,10));
-            TextView h=text(Football.name(m.home,m.homeShort),13.5f,ink(0xF2),Football.favourite(m.home)?"sans-serif-medium":"sans-serif");h.setGravity(Gravity.END);row.addView(h,pos(148,18,86,9));
-            TextView s=text(m.goals1>=0?m.goals1+" : "+m.goals2:"– : –",15,m.live?0xFFFF453A:ink(0xFF),"sans-serif-medium");s.setGravity(Gravity.CENTER);row.addView(s,pos(66,20,238,8));
-            row.addView(text(Football.name(m.away,m.awayShort),13.5f,ink(0xF2),Football.favourite(m.away)?"sans-serif-medium":"sans-serif"),pos(156,18,308,9));
+            final TextView w=text(when,11.5f,m.live?0xFFFF453A:ink(0x99),"sans-serif-medium");row.addView(w,pos(74,16,10,10));
+            final TextView h=text(Football.name(m.home,m.homeShort),13.5f,ink(0xF2),Football.favourite(m.home)?"sans-serif-medium":"sans-serif");h.setGravity(Gravity.END);row.addView(h,pos(148,18,86,9));
+            final TextView s=text(m.goals1>=0?m.goals1+" : "+m.goals2:"– : –",15,m.live?0xFFFF453A:ink(0xFF),"sans-serif-medium");s.setGravity(Gravity.CENTER);row.addView(s,pos(66,20,238,8));
+            final TextView a=text(Football.name(m.away,m.awayShort),13.5f,ink(0xF2),Football.favourite(m.away)?"sans-serif-medium":"sans-serif");row.addView(a,pos(156,18,308,9));
+            Runnable paint=()->{boolean f=row.hasFocus();
+                row.setBackground(shape(f?0xFAFFFFFF:fav?(light?0x40DC052D:0x4DDC052D):(light?0x66FFFFFF:0x12FFFFFF),10));
+                int dark=0xFF111827;h.setTextColor(f?dark:ink(0xF2));a.setTextColor(f?dark:ink(0xF2));
+                s.setTextColor(m.live?0xFFFF453A:f?dark:ink(0xFF));w.setTextColor(m.live?0xFFFF453A:f?0xFF5B6472:ink(0x99));};
+            paint.run();
+            row.setOnFocusChangeListener((v,f)->{paint.run();row.animate().cancel();
+                if(motion())row.animate().scaleX(f?1.02f:1).scaleY(f?1.02f:1).setDuration(300).setInterpolator(spring).start();else{row.setScaleX(1);row.setScaleY(1);}
+                row.setElevation(px(f?10:0));if(f)navigationSound(rank%6);});
+            row.setOnClickListener(v->{sound();if(m.id>0)new MatchDetail(boardHost,m,standings).show();});
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,px(34));lp.bottomMargin=px(3);fbList.addView(row,lp);
         }
         // The club: rank, the next and the last match.
