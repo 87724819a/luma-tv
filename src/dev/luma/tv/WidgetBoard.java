@@ -44,7 +44,7 @@ final class WidgetBoard extends FrameLayout {
         case "music":return "What's playing on this TV, with play, pause and skip.";
         case "inputs":return "Your HDMI devices and live TV: switch to a console or a set-top box in one press.";
         default:return "Wi-Fi, picture and sound, accessories and settings in one place.";}}
-    static float width(String id){switch(id){case "news_sz":case "news_ts":return 410;case "upnext":return 560;case "weather":return 288;case "inputs":return InputsWidget.widthFor(InputsWidget.count);default:return 424;}}
+    static float width(String id){switch(id){case "news_sz":case "news_ts":return 396;case "upnext":return 560;case "weather":return 288;case "inputs":return InputsWidget.widthFor(InputsWidget.count);default:return 424;}}
 
     /** All widgets in the saved order, and which of them are on. A widget added in a later version goes in after
      *  the one it follows in IDS. */
@@ -92,7 +92,7 @@ final class WidgetBoard extends FrameLayout {
     int index;boolean active;
 
     /** The pinned Weather on the right of the wider, scaled row; what the other widgets leave stays open between. */
-    static float pinnedWidth(float scale){return 430;}
+    static float pinnedWidth(float scale){return 414;}
     /** Below 1 when Home draws the row smaller (MainActivity: twelve apps under the widgets). */
     final float scale;
     WidgetBoard(Context context,Host host,ArrayList<ArrayList<String>> layout,int start){this(context,host,layout,start,1);}

@@ -4247,5 +4247,20 @@
    "MainActivity.java"
   ],
   "one": "1 start"
+ },
+ "Feels like {0}": {
+  "where": [
+   "WeatherWidget.java"
+  ]
+ },
+ "Wind {0}": {
+  "where": [
+   "WeatherWidget.java"
+  ]
+ },
+ "Rain {0}": {
+  "where": [
+   "WeatherWidget.java"
+  ]
  }
 }

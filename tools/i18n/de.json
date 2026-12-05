@@ -711,5 +711,8 @@
  "{0} starts": {
   "one": "{0} Start",
   "other": "{0} Starts"
- }
+ },
+ "Feels like {0}": "Gefühlt {0}",
+ "Wind {0}": "Wind {0}",
+ "Rain {0}": "Regen {0}"
 }

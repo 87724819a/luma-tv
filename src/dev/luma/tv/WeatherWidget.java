@@ -19,7 +19,7 @@ import org.json.*;
 final class WeatherWidget extends Widget {
     static final long FRESH=30*60000L;
     static final float PAD=18,SLOTS_Y=114;
-    final TextView city,temp,condition,range,error;
+    final TextView city,temp,condition,range,error,extra;
     final Glyph glyph;
     final LinearLayout slots;
     final View divider;
@@ -36,6 +36,9 @@ final class WeatherWidget extends Widget {
         glyph=new Glyph(context).kind("partly").color(ink(0xF2));addView(glyph,pos(34,34,w-PAD-34,14));
         condition=text("",12.5f,ink(0xD9),"sans-serif-medium");condition.setGravity(Gravity.END);addView(condition,pos(140,16,w-PAD-140,56));
         range=text("",12,ink(0x99),"sans-serif");range.setGravity(Gravity.END);addView(range,pos(140,15,w-PAD-140,76));
+        // Between the temperature and the conditions, where the card is wide enough: feels like, wind and rain.
+        extra=text("",11.5f,ink(0xB3),"sans-serif-medium");extra.setSingleLine(false);extra.setMaxLines(3);extra.setLineSpacing(px(3.5f),1);extra.setGravity(Gravity.CENTER);
+        extra.setVisibility(w>=360?VISIBLE:GONE);addView(extra,pos(150,54,w/2-75,36));
         divider=new View(context);divider.setBackgroundColor(ink(0x1F));addView(divider,pos(w-PAD*2,1,PAD,103));
         slots=new LinearLayout(context);addView(slots,pos(w-PAD*2,62,PAD,SLOTS_Y));
         error=text("",12.5f,ink(0x99),"sans-serif");error.setGravity(Gravity.CENTER);error.setVisibility(GONE);addView(error,pos(w-PAD*2,16,PAD,134));
@@ -79,9 +82,9 @@ final class WeatherWidget extends Widget {
             final Places.Place place=place();final String key=key(place);
             JSONObject result=null;
             if(place!=null)try{
-                String url=String.format(Locale.US,"https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f&current=temperature_2m,weather_code,is_day"
-                    +"&hourly=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=6&forecast_hours=6%s",
-                    place.lat,place.lon,key.endsWith("F")?"&temperature_unit=fahrenheit":"");
+                String url=String.format(Locale.US,"https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f&current=temperature_2m,weather_code,is_day,apparent_temperature,wind_speed_10m,relative_humidity_2m"
+                    +"&hourly=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=6&forecast_hours=6%s",
+                    place.lat,place.lon,key.endsWith("F")?"&temperature_unit=fahrenheit&wind_speed_unit=mph":"");
                 result=new JSONObject(Places.get(url));
                 if(!result.has("current"))result=null;
             }catch(Exception e){Diag.warn("Weather","forecast failed: "+e.getClass().getSimpleName());} // not the message: it holds the location
@@ -93,7 +96,7 @@ final class WeatherWidget extends Widget {
         });
     }
     private void placeholder(){temp.setText("—");condition.setText("Loading…");range.setText("");slots.removeAllViews();}
-    private void showError(String message){temp.setText("—");condition.setText("");range.setText("");slots.removeAllViews();error.setText(message);error.setVisibility(VISIBLE);}
+    private void showError(String message){extra.setText("");temp.setText("—");condition.setText("");range.setText("");slots.removeAllViews();error.setText(message);error.setVisibility(VISIBLE);}
     private String deg(double v){return Math.round(v)+"°";}
     /** How old the saved forecast is: offline, Home shows the last one it got, and says so once it is stale. */
     private long age(){return System.currentTimeMillis()-host.prefs().getLong("weather_at",0);}
@@ -113,6 +116,11 @@ final class WeatherWidget extends Widget {
             temp.setText(deg(now.getDouble("temperature_2m")));glyph.kind(Glyph.weather(code,now.optInt("is_day",1)==1));
             condition.setText(hours>=3?(hours<48?L.p(hours,"Updated 1 h ago","Updated {0} h ago"):"Offline"):Glyph.weatherName(code));
             range.setText(L.f("H:{0}   L:{1}",deg(day.getJSONArray("temperature_2m_max").getDouble(d)),deg(day.getJSONArray("temperature_2m_min").getDouble(d))));
+            ArrayList<String> lines=new ArrayList<>();
+            if(now.has("apparent_temperature"))lines.add(L.f("Feels like {0}",deg(now.getDouble("apparent_temperature"))));
+            if(now.has("wind_speed_10m"))lines.add(L.f("Wind {0}",Math.round(now.getDouble("wind_speed_10m"))+(key(place()).endsWith("F")?" mph":" km/h")));
+            JSONArray rain=day.optJSONArray("precipitation_probability_max");if(rain!=null)lines.add(L.f("Rain {0}",rain.optInt(d)+" %"));
+            extra.setText(android.text.TextUtils.join("\n",lines));
             fillSlots(false);
         }catch(JSONException e){showError("Weather is unavailable right now");}
     }
