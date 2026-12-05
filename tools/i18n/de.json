@@ -714,5 +714,21 @@
  },
  "Feels like {0}": "Gefühlt {0}",
  "Wind {0}": "Wind {0}",
- "Rain {0}": "Regen {0}"
+ "Rain {0}": "Regen {0}",
+ "Football": "Fußball",
+ "Bundesliga": "Bundesliga",
+ "Matchday {0}": "{0}. Spieltag",
+ "Live": "Live",
+ "Final": "Ende",
+ "The Bundesliga is unavailable right now": "Bundesliga gerade nicht erreichbar",
+ "Loading the Bundesliga…": "Bundesliga wird geladen …",
+ "Rank {0} · {1} points": "Platz {0} · {1} Punkte",
+ "Next match": "Nächstes Spiel",
+ "Last match": "Letztes Spiel",
+ "vs {0} (home)": "gegen {0} (H)",
+ "at {0} (away)": "bei {0} (A)",
+ "Club": "Verein",
+ "Pl.": "Sp.",
+ "Diff.": "Diff.",
+ "Pts.": "Pkt."
 }

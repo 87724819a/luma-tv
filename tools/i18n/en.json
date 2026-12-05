@@ -4262,5 +4262,85 @@
   "where": [
    "WeatherWidget.java"
   ]
+ },
+ "Football": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "Bundesliga": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "Matchday {0}": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "Live": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "Final": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "The Bundesliga is unavailable right now": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "Loading the Bundesliga…": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "Rank {0} · {1} points": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "Next match": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "Last match": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "vs {0} (home)": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "at {0} (away)": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "Club": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "Pl.": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "Diff.": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "Pts.": {
+  "where": [
+   "MainActivity.java"
+  ]
  }
 }
