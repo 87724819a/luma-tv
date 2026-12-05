@@ -16,7 +16,7 @@ import java.util.concurrent.*;
 final class WidgetBoard extends FrameLayout {
     static final float W=960,H=392,X=48,ROW_Y=190,ROW_H=186,ROW_W=864,GAP=16,DOTS_Y=380;
     /** Every widget, in the default order. */
-    static final String[] IDS={"house","upnext","weather","inputs","control","music"};
+    static final String[] IDS={"house","news_sz","news_ts","upnext","weather","inputs","control","music"};
     /** Widgets do their network and disk work here, away from the launcher's own loader (wallpapers, apps). */
     static final ExecutorService IO=Executors.newFixedThreadPool(2,r->{Thread t=new Thread(r,"Luma widgets");t.setDaemon(true);t.setPriority(Thread.MIN_PRIORITY+1);return t;});
 
@@ -33,9 +33,11 @@ final class WidgetBoard extends FrameLayout {
         void launch(String pkg);void start(Intent intent);
         SharedPreferences prefs();Activity activity();
     }
-    static String title(String id){switch(id){case "house":return "Smart Home";case "inputs":return "Inputs";case "upnext":return "Up Next";case "weather":return "Weather";case "music":return "Now Playing";default:return "Control";}}
-    static String glyph(String id){switch(id){case "house":return "home";case "inputs":return "hdmi";case "upnext":return "tv";case "weather":return "partly";case "music":return "note";default:return "gear";}}
+    static String title(String id){switch(id){case "news_sz":case "news_ts":return NewsWidget.name(id);case "house":return "Smart Home";case "inputs":return "Inputs";case "upnext":return "Up Next";case "weather":return "Weather";case "music":return "Now Playing";default:return "Control";}}
+    static String glyph(String id){switch(id){case "news_sz":case "news_ts":return "news";case "house":return "home";case "inputs":return "hdmi";case "upnext":return "tv";case "weather":return "partly";case "music":return "note";default:return "gear";}}
     static String about(String id){switch(id){
+        case "news_sz":return "Top stories from Süddeutsche Zeitung.";
+        case "news_ts":return "The latest news from tagesschau.";
         case "house":return "Scenes and your live 3D home, from House Control TV.";
         case "upnext":return "Pick up shows and videos where you left off, and your recent apps.";
         case "weather":return "Now, the next hours and the coming days where you are.";
@@ -112,6 +114,7 @@ final class WidgetBoard extends FrameLayout {
     private Widget create(String id){
         Context c=getContext();
         switch(id){
+            case "news_sz":case "news_ts":return new NewsWidget(c,host,id);
             case "upnext":return new UpNextWidget(c,host);
             case "weather":return new WeatherWidget(c,host);
             case "music":return new NowPlayingWidget(c,host);

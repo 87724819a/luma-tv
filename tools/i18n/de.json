@@ -667,5 +667,11 @@
  "Dawn over the mountains@@video": "Morgendämmerung über den Bergen",
  "Miami@@city": "Miami",
  "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Sprache von Luma: {0}. Sprache des Fernsehers: {1}. Mit „Wie am Fernseher“ folgt Luma wieder dem Fernseher.",
- "Twelve apps": "Zwölf Apps"
+ "Twelve apps": "Zwölf Apps",
+ "Top stories from Süddeutsche Zeitung.": "Die Topthemen der Süddeutschen Zeitung.",
+ "The latest news from tagesschau.": "Die neuesten Meldungen der tagesschau.",
+ "Loading news…": "Nachrichten werden geladen …",
+ "News are unavailable right now": "Nachrichten gerade nicht verfügbar",
+ "OK shows a code for your phone": "OK zeigt einen Code fürs Handy",
+ "Scan with your phone to read it there.": "Mit dem Handy scannen und dort lesen."
 }

@@ -4041,5 +4041,35 @@
    "Android Accessibility settings: the description under Luma Phone Remote"
   ],
   "english": "Lets your phone control this TV on your Wi-Fi: Luma shows a code on Home, and your phone becomes a touchpad and keyboard for any app. Luma moves a pointer, taps where you tap, types into the text field you select and presses Back and Home. It reads only the text field that has the focus, and only while a phone is connected. Nothing leaves your home network."
+ },
+ "Top stories from Süddeutsche Zeitung.": {
+  "where": [
+   "NewsWidget.java"
+  ]
+ },
+ "The latest news from tagesschau.": {
+  "where": [
+   "NewsWidget.java"
+  ]
+ },
+ "Loading news…": {
+  "where": [
+   "NewsWidget.java"
+  ]
+ },
+ "News are unavailable right now": {
+  "where": [
+   "NewsWidget.java"
+  ]
+ },
+ "OK shows a code for your phone": {
+  "where": [
+   "NewsWidget.java"
+  ]
+ },
+ "Scan with your phone to read it there.": {
+  "where": [
+   "NewsWidget.java"
+  ]
  }
 }

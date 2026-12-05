@@ -1879,6 +1879,7 @@ public final class MainActivity extends Activity {
             FrameLayout panel=new FrameLayout(MainActivity.this);panel.setBackground(shape(0xF51C1C1E,26));panel.setElevation(px(24));panel.setClipChildren(false);
             float h=Math.max(440,98+order.size()*61+20); // grows with the number of widgets
             FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(px(760),px(h));lp.gravity=Gravity.CENTER;o.addView(panel,lp);
+            if(h>520){float k=520f/h;panel.setScaleX(k);panel.setScaleY(k);} // more widgets than the screen is tall: the panel shrinks to fit
             panel.addView(text("Home widgets",24,Color.WHITE,"sans-serif-medium"),pos(420,32,28,26));
             hint=text("",13,0xB3FFFFFF,"sans-serif");hint.setSingleLine(true);panel.addView(hint,pos(420,18,29,64));setHint();
             list.setOrientation(LinearLayout.VERTICAL);list.setClipChildren(false);list.setClipToPadding(false);list.setPadding(px(8),0,px(8),0);
@@ -1886,7 +1887,8 @@ public final class MainActivity extends Activity {
             pages.setClipChildren(false);panel.addView(pages,pos(262,370,472,34));
             for(String id:order)list.addView(row(id),rowParams());
             drawPages();
-            if(motion()){panel.setScaleX(.96f);panel.setScaleY(.96f);panel.animate().scaleX(1).scaleY(1).setDuration(360).setInterpolator(spring).start();}
+            float fit=Math.min(1,520f/h);
+            if(motion()){panel.setScaleX(.96f*fit);panel.setScaleY(.96f*fit);panel.animate().scaleX(fit).scaleY(fit).setDuration(360).setInterpolator(spring).start();}
             root.post(()->list.getChildAt(0).requestFocus());
         }
         LinearLayout.LayoutParams rowParams(){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,px(54));p.bottomMargin=px(7);return p;}

@@ -127,6 +127,9 @@ final class Glyph extends View {
                 path.close();c.drawPath(path,paint);
                 c.drawLine(cx-7*u,cy-0.5f*u,cx-3*u,cy-0.5f*u,paint);c.drawLine(cx-5*u,cy-2.5f*u,cx-5*u,cy+1.5f*u,paint);
                 paint.setStyle(Paint.Style.FILL);c.drawCircle(cx+4.5f*u,cy-1.8f*u,1.1f*u,paint);c.drawCircle(cx+6.8f*u,cy+0.6f*u,1.1f*u,paint);break;
+            case "news":
+                r.set(cx-9*u,cy-8*u,cx+9*u,cy+8*u);c.drawRoundRect(r,2.2f*u,2.2f*u,paint);
+                c.drawLine(cx-5.5f*u,cy-3.5f*u,cx+5.5f*u,cy-3.5f*u,paint);c.drawLine(cx-5.5f*u,cy+0.5f*u,cx+5.5f*u,cy+0.5f*u,paint);c.drawLine(cx-5.5f*u,cy+4.5f*u,cx+1.5f*u,cy+4.5f*u,paint);break;
             case "box":
                 r.set(cx-10*u,cy-3.5f*u,cx+10*u,cy+4.5f*u);c.drawRoundRect(r,2.4f*u,2.4f*u,paint);
                 paint.setStyle(Paint.Style.FILL);c.drawCircle(cx-6*u,cy+0.5f*u,1.1f*u,paint);break;
