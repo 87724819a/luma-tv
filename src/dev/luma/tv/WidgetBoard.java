@@ -65,7 +65,7 @@ final class WidgetBoard extends FrameLayout {
      *  every page. */
     static ArrayList<ArrayList<String>> pages(SharedPreferences prefs,boolean house,boolean inputs,float scale){
         boolean pin=scale<1&&on(prefs,"weather");
-        float rowW=scale<1?ROW_W/scale-(pin?GAP+width("weather"):0):ROW_W;
+        float rowW=scale<1?ROW_W/scale-(pin?GAP+pinnedWidth(scale):0):ROW_W;
         ArrayList<ArrayList<String>> pages=new ArrayList<>();ArrayList<String> row=null;float used=0;
         for(String id:order(prefs)){
             if(!on(prefs,id))continue;
@@ -91,6 +91,8 @@ final class WidgetBoard extends FrameLayout {
     final PathInterpolator ease=new PathInterpolator(.22f,1f,.36f,1f);
     int index;boolean active;
 
+    /** The pinned Weather fills what a full row (ROW_W) leaves of the wider, scaled row. */
+    static float pinnedWidth(float scale){return Math.max(width("weather"),ROW_W/scale-ROW_W-GAP);}
     /** Below 1 when Home draws the row smaller (MainActivity: twelve apps under the widgets). */
     final float scale;
     WidgetBoard(Context context,Host host,ArrayList<ArrayList<String>> layout,int start){this(context,host,layout,start,1);}
@@ -115,9 +117,10 @@ final class WidgetBoard extends FrameLayout {
         FrameLayout page=pageViews.get(p);ArrayList<Widget> list=widgets.get(p);float x=X;
         for(String id:layout.get(p)){
             if(id.equals("house"))continue;
-            Widget w=create(id);if(w==null)continue;
-            if(scale<1&&id.equals("weather"))x=X+ROW_W/scale-width(id); // pinned to the right edge
-            page.addView(w,lp(width(id),ROW_H,x,ROW_Y));list.add(w);x+=width(id)+GAP;
+            boolean pinned=scale<1&&id.equals("weather");float width=pinned?pinnedWidth(scale):width(id);
+            Widget w=pinned?new WeatherWidget(getContext(),host,width):create(id);if(w==null)continue;
+            if(pinned)x=X+ROW_W/scale-width; // pinned to the right edge
+            page.addView(w,lp(width,ROW_H,x,ROW_Y));list.add(w);x+=width+GAP;
         }
     }
     /** One page per message, so building them never holds up a key press for long. */

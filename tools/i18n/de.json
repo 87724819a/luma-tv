@@ -692,5 +692,7 @@
  "S": "S",
  "SW": "SW",
  "W": "W",
- "NW": "NW"
+ "NW": "NW",
+ "Move": "Bewegen",
+ "Arrows move it. OK puts it down.": "Mit den Pfeilen bewegen. OK legt die App ab."
 }

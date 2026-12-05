@@ -27,8 +27,9 @@ final class WeatherWidget extends Widget {
     JSONObject data;
     final Runnable tick=new Runnable(){public void run(){if(!active)return;load(false);postDelayed(this,FRESH);}};
 
-    WeatherWidget(Context context,WidgetBoard.Host host){
-        super(context,host,WidgetBoard.width("weather"));
+    WeatherWidget(Context context,WidgetBoard.Host host){this(context,host,WidgetBoard.width("weather"));}
+    WeatherWidget(Context context,WidgetBoard.Host host,float width){
+        super(context,host,width);
         Glyph pin=new Glyph(context).kind("pin").color(ink(0xB3));addView(pin,pos(10,10,PAD,18));
         city=text(city(),13,ink(0xE6),"sans-serif-medium");addView(city,pos(150,16,PAD+15,15));
         temp=text("—",44,ink(0xFF),"sans-serif-light");temp.setLetterSpacing(-.03f);addView(temp,pos(140,50,PAD-3,36));

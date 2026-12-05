@@ -179,6 +179,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        if(movingPkg!=null)stopMoving();
         super.onPause(); Voice.get(this).homeClosing(this); if(houseWidgets!=null)houseWidgets.setActive(false); if(board!=null)board.setActive(false); started = false; handler.removeCallbacks(clockTick); handler.removeCallbacks(daylightTick);
         if(!sceneTransition&&revealed){content.animate().cancel();content.setAlpha(1);}
         for(Tile tile:tiles) tile.movement.snap();
@@ -1233,9 +1234,11 @@ public final class MainActivity extends Activity {
 
     private void appMenu(App app) {
         Set<String> hidden=new HashSet<>(prefs.getStringSet("hidden",Collections.emptySet()));
-        String[] choices=new String[]{"Open","Move to first position","Move left","Move right",hidden.contains(app.pkg)?"Show on Home":"Hide from Home","App info"};
-        menu(app.label,choices,-1,index-> {
-            if (index==0) { launch(app); return; }
+        String[] choices=new String[]{"Open","Move","Move to first position","Move left","Move right",hidden.contains(app.pkg)?"Show on Home":"Hide from Home","App info"};
+        menu(app.label,choices,-1,choice-> {
+            if (choice==0) { launch(app); return; }
+            if (choice==1) { startMoving(app); return; }
+            int index=choice-1; // the entries after Move, as before
             if (index==5) { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:"+app.pkg))); return; }
             ArrayList<String> ids=order(); int current=ids.indexOf(app.pkg);
             if (index==1) { ids.remove(app.pkg); ids.add(0,app.pkg); hidden.remove(app.pkg); }
@@ -1246,6 +1249,45 @@ public final class MainActivity extends Activity {
             saveHomeArt();
             selectedPackage=app.pkg;showPage(page,true);
         });
+    }
+
+    /* ---------- Moving an app ---------- */
+    /** Hold OK → Move: the app lifts and follows the arrows across the rows; OK or Back puts it down. Every step is
+     *  saved at once, so leaving Home in between keeps the new place. */
+    private String movingPkg;private ObjectAnimator movingPulse;
+    private Tile tileFor(String pkg){for(Tile t:tiles)if(t.app.pkg.equals(pkg))return t;return null;}
+    private void startMoving(App app){
+        movingPkg=app.pkg;selectedPackage=app.pkg;
+        root.post(()->{Tile t=tileFor(app.pkg);if(t==null){movingPkg=null;return;}t.requestFocus();liftMoving(t);});
+    }
+    private void liftMoving(Tile t){
+        if(movingPulse!=null)movingPulse.cancel();
+        movingPulse=ObjectAnimator.ofFloat(t,View.ALPHA,1f,.55f);movingPulse.setDuration(650);
+        movingPulse.setRepeatMode(ValueAnimator.REVERSE);movingPulse.setRepeatCount(ValueAnimator.INFINITE);movingPulse.start();
+        setHero("move:"+t.app.pkg,t.app.label,L.t("Arrows move it. OK puts it down."));
+    }
+    private void stopMoving(){
+        if(movingPulse!=null){movingPulse.cancel();movingPulse=null;}
+        Tile t=movingPkg==null?null:tileFor(movingPkg);movingPkg=null;
+        if(t!=null){t.setAlpha(1);selectApp(t.app);}
+        saveHomeArt();
+    }
+    /** The keys while an app is lifted: arrows move it, OK, Enter or Back put it down, anything else passes. */
+    private boolean moveKey(Tile t,int key,KeyEvent e){
+        if(key==KeyEvent.KEYCODE_DPAD_CENTER||key==KeyEvent.KEYCODE_ENTER||key==KeyEvent.KEYCODE_BACK){if(e.getAction()==KeyEvent.ACTION_UP)stopMoving();return true;}
+        int back=L.rtl()?KeyEvent.KEYCODE_DPAD_RIGHT:KeyEvent.KEYCODE_DPAD_LEFT,ahead=L.rtl()?KeyEvent.KEYCODE_DPAD_LEFT:KeyEvent.KEYCODE_DPAD_RIGHT;
+        int i=tiles.indexOf(t),j;
+        if(key==back)j=i-1;else if(key==ahead)j=i+1;else if(key==KeyEvent.KEYCODE_DPAD_UP)j=i-6;else if(key==KeyEvent.KEYCODE_DPAD_DOWN)j=i+6;else return false;
+        if(e.getAction()!=KeyEvent.ACTION_DOWN||i<0||j<0||j>=tiles.size())return true;
+        String pkg=t.app.pkg,target=tiles.get(j).app.pkg;
+        ArrayList<String> ids=order();ids.remove(pkg);int at=ids.indexOf(target);if(at<0)return true;
+        ids.add(j>i?at+1:at,pkg);
+        prefs.edit().putString("order",String.join(",",ids)).apply();
+        navigationSound(j);
+        if(movingPulse!=null){movingPulse.cancel();movingPulse=null;}
+        renderAppShelf(false);
+        Tile moved=tileFor(pkg);if(moved!=null){moved.requestFocus();liftMoving(moved);}
+        return true;
     }
 
     /* ---------- Phone remote ---------- */
@@ -2061,8 +2103,9 @@ public final class MainActivity extends Activity {
                 }
             });
             setOnClickListener(v->launch(app));
-            setOnLongClickListener(v->{sound();appMenu(app);return true;});
+            setOnLongClickListener(v->{if(movingPkg!=null)return true;sound();appMenu(app);return true;});
             setOnKeyListener((v,key,e)-> {
+                if(movingPkg!=null)return moveKey(this,key,e);
                 if(key==KeyEvent.KEYCODE_DPAD_CENTER || key==KeyEvent.KEYCODE_ENTER) {
                     movement.press(e.getAction()==KeyEvent.ACTION_DOWN);return false;
                 }

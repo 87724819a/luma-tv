@@ -4166,5 +4166,15 @@
   "where": [
    "WeatherDetail.java"
   ]
+ },
+ "Move": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "Arrows move it. OK puts it down.": {
+  "where": [
+   "MainActivity.java"
+  ]
  }
 }
