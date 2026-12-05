@@ -17,16 +17,17 @@ import org.json.*;
 final class MatchDetail {
     static final int TEXT=0xFFFFFFFF,SOFT=0xB3FFFFFF,QUIET=0x80FFFFFF,RED=0xFFFF453A,WIN=0xFF30D158,DRAW=0xFF8E8E93,LOSS=0xFFFF453A;
     /** The whole season's matches, for the form, kept for ten minutes. */
-    private static String seasonCache;private static long seasonAt;private static int seasonOf;
+    private static String seasonCache,seasonLeague="";private static long seasonAt;private static int seasonOf;
     final WidgetBoard.Host host;
+    final String league;
     final Football.Match match;
     final ArrayList<Football.Row> table;
     final Dialog dialog;
     final FrameLayout root;
     final TextView status;
 
-    MatchDetail(WidgetBoard.Host host,Football.Match match,ArrayList<Football.Row> table){
-        this.host=host;this.match=match;this.table=table;
+    MatchDetail(WidgetBoard.Host host,String league,Football.Match match,ArrayList<Football.Row> table){
+        this.host=host;this.league=league;this.match=match;this.table=table;
         dialog=new Dialog(host.activity(),android.R.style.Theme_Translucent_NoTitleBar_Fullscreen);
         root=new FrameLayout(host.activity()){@Override public boolean dispatchKeyEvent(KeyEvent e){
             int k=e.getKeyCode();
@@ -47,7 +48,7 @@ final class MatchDetail {
             Football.Match fresh=null;ArrayList<Football.Match> all=null,meetings=null;
             try{fresh=Football.match(new JSONObject(Football.matchJson(match.id)));}catch(Exception e){Diag.warn("Football","match failed: "+e.getClass().getSimpleName());}
             try{
-                if(seasonCache==null||seasonOf!=season||System.currentTimeMillis()-seasonAt>10*60000L){seasonCache=Football.seasonJson(season);seasonAt=System.currentTimeMillis();seasonOf=season;}
+                if(seasonCache==null||seasonOf!=season||!seasonLeague.equals(league)||System.currentTimeMillis()-seasonAt>10*60000L){seasonCache=Football.seasonJson(league,season);seasonAt=System.currentTimeMillis();seasonOf=season;seasonLeague=league;}
                 all=Football.matches(seasonCache);
             }catch(Exception e){Diag.warn("Football","season failed: "+e.getClass().getSimpleName());}
             try{meetings=Football.matches(Football.meetingsJson(match.homeId,match.awayId));}catch(Exception ignored){}
@@ -61,7 +62,7 @@ final class MatchDetail {
         Locale l=Lang.locale();
         SimpleDateFormat date=new SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(l,"EEEEdMMMMHHmm"),l);
         // Head: matchday and date, the clubs and the score.
-        String head=(m.group.isEmpty()?"Bundesliga":"Bundesliga  ·  "+m.group)+(m.kickoff>0?"  ·  "+date.format(new Date(m.kickoff)):"");
+        String name=Football.title(league);String head=(m.group.isEmpty()?name:name+"  ·  "+m.group)+(m.kickoff>0?"  ·  "+date.format(new Date(m.kickoff)):"");
         TextView top=text(head,13,SOFT,"sans-serif-medium");top.setGravity(Gravity.CENTER);root.addView(top,pos(880,18,40,36));
         TextView home=text(m.home,24,TEXT,"sans-serif-medium");home.setGravity(Gravity.END);root.addView(home,pos(330,32,60,78));
         TextView away=text(m.away,24,TEXT,"sans-serif-medium");root.addView(away,pos(330,32,570,78));

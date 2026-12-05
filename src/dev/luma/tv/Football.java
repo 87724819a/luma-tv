@@ -10,7 +10,13 @@ import org.json.*;
  *  answers are kept, so the page shows at once and offline. */
 final class Football {
     private Football(){}
-    static final String API="https://api.openligadb.de/",LEAGUE="bl1";
+    static final String API="https://api.openligadb.de/";
+    /** The leagues on the page: OpenLigaDB's shortcut, the name, matchdays, and the rows a thin line goes above
+     *  (promotion and relegation places). */
+    static final String[] LEAGUES={"bl1","bl2","bl3"};
+    static String title(String league){return league.equals("bl3")?"3. Liga":league.equals("bl2")?"2. Bundesliga":"1. Bundesliga";}
+    static int matchdays(String league){return league.equals("bl3")?38:34;}
+    static int[] lines(String league){return league.equals("bl3")?new int[]{2,16}:league.equals("bl2")?new int[]{2,15}:new int[]{4,15};}
     /** The club Home highlights: its name contains this. */
     static final String FAVOURITE="Bayern";
 
@@ -23,13 +29,13 @@ final class Football {
     static int season(){Calendar c=Calendar.getInstance();int y=c.get(Calendar.YEAR);return c.get(Calendar.MONTH)>=Calendar.JULY?y:y-1;}
 
     static String get(String path) throws Exception {return Places.get(API+path);}
-    static int currentGroup() throws Exception {return new JSONObject(get("getcurrentgroup/"+LEAGUE)).optInt("groupOrderID",1);}
-    static String lastChange(int season,int group) throws Exception {return get("getlastchangedate/"+LEAGUE+"/"+season+"/"+group).trim();}
-    static String matchesJson(int season,int group) throws Exception {return get("getmatchdata/"+LEAGUE+"/"+season+"/"+group);}
-    static String tableJson(int season) throws Exception {return get("getbltable/"+LEAGUE+"/"+season);}
+    static int currentGroup(String league) throws Exception {return new JSONObject(get("getcurrentgroup/"+league)).optInt("groupOrderID",1);}
+    static String lastChange(String league,int season,int group) throws Exception {return get("getlastchangedate/"+league+"/"+season+"/"+group).trim();}
+    static String matchesJson(String league,int season,int group) throws Exception {return get("getmatchdata/"+league+"/"+season+"/"+group);}
+    static String tableJson(String league,int season) throws Exception {return get("getbltable/"+league+"/"+season);}
     static String teamJson(int teamId) throws Exception {return get("getmatchesbyteamid/"+teamId+"/3/3");}
     static String matchJson(int matchId) throws Exception {return get("getmatchdata/"+matchId);}
-    static String seasonJson(int season) throws Exception {return get("getmatchdata/"+LEAGUE+"/"+season);}
+    static String seasonJson(String league,int season) throws Exception {return get("getmatchdata/"+league+"/"+season);}
     static String meetingsJson(int team1,int team2) throws Exception {return get("getmatchdata/"+team1+"/"+team2);}
 
     static ArrayList<Match> matches(String json){
@@ -82,20 +88,22 @@ final class Football {
             Date d=f.parse(s.replace("Z",""));return d==null?0:d.getTime();}catch(Exception e){return 0;}
     }
 
+    /** The keys a league's saved answers go under. */
+    static String key(String league,String what){return "fb_"+league+"_"+what;}
     /** Loads what changed into prefs. Blocks: call it off the main thread. Returns false when OpenLigaDB could not be
      *  reached and nothing is saved yet. */
-    static boolean refresh(SharedPreferences prefs,int group,boolean force){
+    static boolean refresh(SharedPreferences prefs,String league,int group,boolean force){
         int season=season();
         try{
-            if(group<=0){group=currentGroup();prefs.edit().putInt("fb_current",group).apply();}
-            String change=lastChange(season,group),key="fb_change_"+season+"_"+group;
-            boolean changed=force||!change.equals(prefs.getString(key,""))||!prefs.contains("fb_matches_"+season+"_"+group);
+            if(group<=0){group=currentGroup(league);prefs.edit().putInt(key(league,"current"),group).apply();}
+            String change=lastChange(league,season,group),changeKey=key(league,"change_"+season+"_"+group),matchKey=key(league,"matches_"+season+"_"+group);
+            boolean changed=force||!change.equals(prefs.getString(changeKey,""))||!prefs.contains(matchKey);
             if(!changed)return true;
-            String matches=matchesJson(season,group),table=tableJson(season);
-            SharedPreferences.Editor e=prefs.edit().putString("fb_matches_"+season+"_"+group,matches).putString("fb_table_"+season,table).putString(key,change);
-            for(Row r:table(table))if(favourite(r.name)){e.putString("fb_team",teamJson(r.id)).putInt("fb_team_id",r.id);break;}
-            e.putLong("fb_at",System.currentTimeMillis()).apply();
+            String matches=matchesJson(league,season,group),table=tableJson(league,season);
+            SharedPreferences.Editor e=prefs.edit().putString(matchKey,matches).putString(key(league,"table_"+season),table).putString(changeKey,change);
+            if(league.equals("bl1"))for(Row r:table(table))if(favourite(r.name)){e.putString("fb_team",teamJson(r.id)).putInt("fb_team_id",r.id);break;}
+            e.apply();
             return true;
-        }catch(Exception ex){Diag.warn("Football","refresh failed: "+ex.getClass().getSimpleName());return prefs.contains("fb_table_"+season);}
+        }catch(Exception ex){Diag.warn("Football","refresh failed: "+ex.getClass().getSimpleName());return prefs.contains(key(league,"table_"+season));}
     }
 }
