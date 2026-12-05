@@ -1285,12 +1285,12 @@ public final class MainActivity extends Activity {
                 chip.setBackground(shape(f?0xFAFFFFFF:on?(light?0xD9FFFFFF:0x38FFFFFF):(light?0x66FFFFFF:0x14FFFFFF),16));
                 chip.setTextColor(f?0xFF111827:ink(on?0xFF:0xB3));};
             chip.setTag(paint);
-            chip.setOnFocusChangeListener((v,f)->{
-                if(f&&!fbLeague().equals(league)){prefs.edit().putString("fb_league",league).apply();fbGroup=0;fbTitle.setText(Football.title(league));fillFootball();loadFootball(false);}
-                for(View c:fbLeagues)((Runnable)c.getTag()).run();
-                if(f)navigationSound(index*2);
-            });
-            chip.setOnClickListener(v->sound());
+            // Moving along the row only highlights; OK switches the league (switching on focus rebuilt the page on
+            // every step and made the row hard to move along).
+            chip.setOnFocusChangeListener((v,f)->{paint.run();if(f)navigationSound(index*2);});
+            chip.setOnClickListener(v->{sound();
+                if(!fbLeague().equals(league)){prefs.edit().putString("fb_league",league).apply();fbGroup=0;fbTitle.setText(Football.title(league));fillFootball();loadFootball(false);}
+                for(View c:fbLeagues)((Runnable)c.getTag()).run();});
             chip.setOnKeyListener((v,key,e)->{
                 if(e.getAction()!=KeyEvent.ACTION_DOWN)return false;
                 if(key==KeyEvent.KEYCODE_DPAD_UP){tabs.get(2).requestFocus();return true;}
