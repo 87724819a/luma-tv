@@ -60,15 +60,25 @@ final class WidgetBoard extends FrameLayout {
         prefs.edit().putString("widget_order",String.join(",",order)).putString("widget_off",String.join(",",off)).apply();}
     /** Pages of widget ids: the house alone, the others packed left to right into rows of ROW_W. Smart Home needs
      *  House Control TV and Inputs a TV with inputs; without them they are skipped. */
-    static ArrayList<ArrayList<String>> pages(SharedPreferences prefs,boolean house,boolean inputs){
+    static ArrayList<ArrayList<String>> pages(SharedPreferences prefs,boolean house,boolean inputs){return pages(prefs,house,inputs,1);}
+    /** With the widget row drawn smaller (scale below 1), a row holds more widgets, and Weather stays on the right of
+     *  every page. */
+    static ArrayList<ArrayList<String>> pages(SharedPreferences prefs,boolean house,boolean inputs,float scale){
+        boolean pin=scale<1&&on(prefs,"weather");
+        float rowW=scale<1?ROW_W/scale-(pin?GAP+width("weather"):0):ROW_W;
         ArrayList<ArrayList<String>> pages=new ArrayList<>();ArrayList<String> row=null;float used=0;
         for(String id:order(prefs)){
             if(!on(prefs,id))continue;
+            if(pin&&id.equals("weather"))continue;
             if(id.equals("inputs")&&!inputs)continue;
             if(id.equals("house")){if(!house)continue;pages.add(new ArrayList<>(Collections.singletonList(id)));row=null;continue;}
             float w=width(id);
-            if(row==null||used+GAP+w>ROW_W){row=new ArrayList<>();pages.add(row);used=w;}else used+=GAP+w;
+            if(row==null||used+GAP+w>rowW){row=new ArrayList<>();pages.add(row);used=w;}else used+=GAP+w;
             row.add(id);
+        }
+        if(pin){
+            boolean any=false;for(ArrayList<String> p:pages)if(!p.contains("house")){p.add("weather");any=true;}
+            if(!any)pages.add(new ArrayList<>(Collections.singletonList("weather")));
         }
         return pages;
     }
@@ -81,8 +91,11 @@ final class WidgetBoard extends FrameLayout {
     final PathInterpolator ease=new PathInterpolator(.22f,1f,.36f,1f);
     int index;boolean active;
 
-    WidgetBoard(Context context,Host host,ArrayList<ArrayList<String>> layout,int start){
-        super(context);this.host=host;this.layout=layout;setClipChildren(false);setClipToPadding(false);
+    /** Below 1 when Home draws the row smaller (MainActivity: twelve apps under the widgets). */
+    final float scale;
+    WidgetBoard(Context context,Host host,ArrayList<ArrayList<String>> layout,int start){this(context,host,layout,start,1);}
+    WidgetBoard(Context context,Host host,ArrayList<ArrayList<String>> layout,int start,float scale){
+        super(context);this.host=host;this.layout=layout;this.scale=scale;setClipChildren(false);setClipToPadding(false);
         index=Math.max(0,Math.min(layout.size()-1,start));
         for(int p=0;p<layout.size();p++){
             FrameLayout page=new FrameLayout(context);page.setClipChildren(false);page.setClipToPadding(false);
@@ -103,6 +116,7 @@ final class WidgetBoard extends FrameLayout {
         for(String id:layout.get(p)){
             if(id.equals("house"))continue;
             Widget w=create(id);if(w==null)continue;
+            if(scale<1&&id.equals("weather"))x=X+ROW_W/scale-width(id); // pinned to the right edge
             page.addView(w,lp(width(id),ROW_H,x,ROW_Y));list.add(w);x+=width(id)+GAP;
         }
     }

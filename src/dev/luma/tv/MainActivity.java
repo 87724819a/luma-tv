@@ -38,7 +38,7 @@ public final class MainActivity extends Activity {
     private final ArrayList<Animator> pageAnimations=new ArrayList<>();
     private View sceneryShade;
     private Wallpaper wallpaper;
-    private TextView heroTitle, heroDescription, clock;
+    private TextView heroTitle, heroDescription, clock, dateLine;
     private String heroKey="";
     private boolean holdGreeting;
     private ScrollView scroll;
@@ -91,6 +91,7 @@ public final class MainActivity extends Activity {
         public void run() {
             if (!started) return;
             if (clock != null) clock.setText(new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(now())));
+            if (dateLine != null) dateLine.setText(today());
             seasonTick();
             // Next tick on the minute: the clock, a midnight's new line and fireworks change on time.
             long ms=now()%60000;handler.postDelayed(this,Math.min(15000,60000-ms+40));
@@ -323,7 +324,7 @@ public final class MainActivity extends Activity {
     private boolean revealed;
     private final Runnable revealUi=()->{
         if(revealed)return;revealed=true;
-        for(View v:new View[]{content,tabBar,clock}){v.animate().cancel();if(motion())v.animate().alpha(1).setDuration(200).setInterpolator(ease).start();else v.setAlpha(1);}
+        for(View v:new View[]{content,tabBar,clock,dateLine}){v.animate().cancel();if(motion())v.animate().alpha(1).setDuration(200).setInterpolator(ease).start();else v.setAlpha(1);}
     };
     private void sound() { if (prefs.getBoolean("sound", true)) sonic.open(); }
     private void navigationSound(int index) { if(prefs.getBoolean("sound",true))sonic.step((index%6)/5f,lastDirectionX+lastDirectionY); }
@@ -413,6 +414,7 @@ public final class MainActivity extends Activity {
     private void paintChrome(){
         if(tabBar!=null)tabBar.setBackground(shape(light?0x47FFFFFF:0x1FFFFFFF,22));
         if(clock!=null){clock.setTextColor(ink(0xF2));shadow(clock,6);}
+        if(dateLine!=null){dateLine.setTextColor(ink(0xB3));shadow(dateLine,6);}
         if(sceneryShade!=null)sceneryShade.setBackgroundColor(light?0x73F2F2F5:0x80000000);
     }
 
@@ -463,11 +465,14 @@ public final class MainActivity extends Activity {
         });
         clock = text("", 18, 0xF2FFFFFF, "sans-serif-medium"); clock.setGravity(Gravity.END | Gravity.CENTER_VERTICAL); clock.setLetterSpacing(.01f);
         root.addView(clock, pos(130, 36, 782, 28));
+        // The date under the clock, quieter.
+        dateLine = text("", 11.5f, 0xB3FFFFFF, "sans-serif-medium"); dateLine.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        root.addView(dateLine, pos(260, 16, 652, 62));
         paintChrome();
         setContentView(root);
         // Home appears with its wallpaper, not on black before it: the interface waits for the wallpaper surface's
         // first picture (a frame or two on a warm start, longer on the first start after an install), at most 1.2 s.
-        for(View v:new View[]{content,tabBar,clock})v.setAlpha(0);
+        for(View v:new View[]{content,tabBar,clock,dateLine})v.setAlpha(0);
         handler.postDelayed(revealUi,1200);
         showPage("home", false);
     }
@@ -581,7 +586,7 @@ public final class MainActivity extends Activity {
         light=pale(variant(homeStyle()));paintChrome();
         boolean minimal=minimalHome();
         tabs.get(0).setVisibility(minimal?View.GONE:View.VISIBLE);
-        clock.setVisibility(!minimal&&prefs.getBoolean("clock", true) ? View.VISIBLE : View.GONE);
+        clock.setVisibility(!minimal&&prefs.getBoolean("clock", true) ? View.VISIBLE : View.GONE);dateLine.setVisibility(clock.getVisibility());
         moveTabIndicator(transition);
         wallpaper.update();wallpaper.rest();wallpaper.syncAmbient();syncSnowfall();
         festiveShown=christmasMode()+"|"+homeStyle()+"|"+snowOnIcons();
@@ -598,7 +603,7 @@ public final class MainActivity extends Activity {
         heroDescription.setSingleLine(true); heroDescription.setEllipsize(android.text.TextUtils.TruncateAt.END); shadow(heroDescription,8); hero.addView(heroDescription,pos(home?392:860,22,1,60));
         // Without widgets, the greeting moves down to sit just above the favourites and the wallpaper stays open above it.
         int homeLayout=homeLayout();
-        ArrayList<ArrayList<String>> layout=home&&homeLayout==FULL_HOME?WidgetBoard.pages(prefs,house,InputsWidget.available(this,prefs)):new ArrayList<>();
+        ArrayList<ArrayList<String>> layout=home&&homeLayout==FULL_HOME?WidgetBoard.pages(prefs,house,InputsWidget.available(this,prefs),twelve?SMALL_WIDGETS:1):new ArrayList<>();
         boolean housePage=false;for(ArrayList<String> p:layout)housePage|=p.contains("house");
         boolean scenesOnly=home&&house&&!Promo.on&&(compact||homeLayout==SIX_APPS); // the promo demo never shows the owner's scenes
         boolean smallWidgets=twelve&&!layout.isEmpty();
@@ -631,11 +636,11 @@ public final class MainActivity extends Activity {
             houseWidgets.setActive(started);
         }
         if(home&&!layout.isEmpty()){
-            board=new WidgetBoard(this,boardHost,layout,homePage);homePage=board.index;
+            board=new WidgetBoard(this,boardHost,layout,homePage,smallWidgets?SMALL_WIDGETS:1);homePage=board.index;
             if(smallWidgets){
                 // Scaled from the left edge of the apps, so widgets and apps line up; the row starts under the greeting.
                 board.setPivotX(px(WidgetBoard.X));board.setPivotY(0);board.setScaleX(SMALL_WIDGETS);board.setScaleY(SMALL_WIDGETS);
-                content.addView(board,pos(WidgetBoard.W,WidgetBoard.H,0,162-WidgetBoard.ROW_Y*SMALL_WIDGETS));
+                content.addView(board,pos(WidgetBoard.W/SMALL_WIDGETS,WidgetBoard.H,0,162-WidgetBoard.ROW_Y*SMALL_WIDGETS)); // wider, so the scaled row reaches the right edge
             }else content.addView(board,pos(WidgetBoard.W,WidgetBoard.H,0,0));
             if(houseWidgets!=null&&!board.onHouse()){houseWidgets.setVisibility(View.INVISIBLE);houseWidgets.setActive(false);}
             board.setActive(started);
@@ -1213,6 +1218,7 @@ public final class MainActivity extends Activity {
         for(Tile t:tiles)t.animate().alpha(0).translationY(px(14)).setDuration(420).setInterpolator(ease).withLayer().start();
         nav().animate().alpha(0).setDuration(320).withLayer().start();
         if(clock!=null)clock.animate().alpha(0).setDuration(320).start();
+        if(dateLine!=null)dateLine.animate().alpha(0).setDuration(320).start();
         brand.animate().alpha(0).setDuration(320).start();
         if(board!=null)board.dots.animate().alpha(0).setDuration(260).start();
         houseWidgets.fadeControls(260);houseWidgets.portalToTV(flight);
@@ -1306,7 +1312,7 @@ public final class MainActivity extends Activity {
             remoteDot=new View(this);remoteDot.setBackground(shape(0xFF30D158,3));LinearLayout.LayoutParams dot=new LinearLayout.LayoutParams(px(6),px(6));dot.setMarginEnd(px(5));line.addView(remoteDot,dot);
             remoteCaption=text("Phone remote",10.5f,ink(0xD9),"sans-serif-medium");line.addView(remoteCaption,new LinearLayout.LayoutParams(-2,-2));
             card.addView(line,pos(88,14,0,85));
-            content.addView(card,pos(88,106,824,74));remoteBadge=card;
+            content.addView(card,pos(88,106,824,86));remoteBadge=card;
             if(motion()&&revealed){card.setAlpha(0);card.animate().alpha(1).setDuration(400).setInterpolator(ease).start();}
         }
         boolean connected=r.phones()>0;
@@ -2003,7 +2009,7 @@ public final class MainActivity extends Activity {
         row.setOnFocusChangeListener((v,f)->{paint.run();row.animate().cancel();if(motion())row.animate().scaleX(f?1.02f:1).scaleY(f?1.02f:1).setDuration(300).setInterpolator(spring).start();else{row.setScaleX(1);row.setScaleY(1);}row.setElevation(px(f?10:0));if(f){onFocus.run();navigationSound(parent.indexOfChild(row));reveal(row);}});
         row.setOnClickListener(v->{sound();
             if(toggle!=null){boolean on=settingEnabled(toggle);prefs.edit().putBoolean(toggle,!on).apply();
-                if(toggle.equals("clock"))clock.setVisibility(!on?View.VISIBLE:View.GONE);paint.run();}
+                if(toggle.equals("clock")){clock.setVisibility(!on?View.VISIBLE:View.GONE);dateLine.setVisibility(clock.getVisibility());}paint.run();}
             action.run();});
         row.setContentDescription(L.t(title));
         row.setOnKeyListener((v,key,e)-> {if(e.getAction()==KeyEvent.ACTION_DOWN && key==KeyEvent.KEYCODE_DPAD_UP && parent.getChildAt(1)==row) {tabs.get(2).requestFocus();return true;}return false;});
