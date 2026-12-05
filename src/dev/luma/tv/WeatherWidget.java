@@ -19,7 +19,7 @@ import org.json.*;
 final class WeatherWidget extends Widget {
     static final long FRESH=30*60000L;
     static final float PAD=18,SLOTS_Y=114;
-    final TextView city,temp,condition,range,error,extra;
+    final TextView city,temp,condition,range,error,rainLine,extra;
     final Glyph glyph;
     final LinearLayout slots;
     final View divider;
@@ -37,8 +37,11 @@ final class WeatherWidget extends Widget {
         condition=text("",12.5f,ink(0xD9),"sans-serif-medium");condition.setGravity(Gravity.END);addView(condition,pos(140,16,w-PAD-140,56));
         range=text("",12,ink(0x99),"sans-serif");range.setGravity(Gravity.END);addView(range,pos(140,15,w-PAD-140,76));
         // Between the temperature and the conditions, where the card is wide enough: feels like, wind and rain.
-        extra=text("",11.5f,ink(0xB3),"sans-serif-medium");extra.setSingleLine(false);extra.setMaxLines(3);extra.setLineSpacing(px(3.5f),1);extra.setGravity(Gravity.CENTER);
-        extra.setVisibility(w>=360?VISIBLE:GONE);addView(extra,pos(150,54,w/2-75,36));
+        // Rain on top, a little larger; feels like and wind side by side under it.
+        rainLine=text("",15,ink(0xE6),"sans-serif-medium");rainLine.setGravity(Gravity.CENTER);
+        rainLine.setVisibility(w>=360?VISIBLE:GONE);addView(rainLine,pos(170,20,w/2-85,44));
+        extra=text("",11.5f,ink(0xB3),"sans-serif-medium");extra.setGravity(Gravity.CENTER);
+        extra.setVisibility(w>=360?VISIBLE:GONE);addView(extra,pos(170,16,w/2-85,70));
         divider=new View(context);divider.setBackgroundColor(ink(0x1F));addView(divider,pos(w-PAD*2,1,PAD,103));
         slots=new LinearLayout(context);addView(slots,pos(w-PAD*2,62,PAD,SLOTS_Y));
         error=text("",12.5f,ink(0x99),"sans-serif");error.setGravity(Gravity.CENTER);error.setVisibility(GONE);addView(error,pos(w-PAD*2,16,PAD,134));
@@ -96,7 +99,7 @@ final class WeatherWidget extends Widget {
         });
     }
     private void placeholder(){temp.setText("—");condition.setText("Loading…");range.setText("");slots.removeAllViews();}
-    private void showError(String message){extra.setText("");temp.setText("—");condition.setText("");range.setText("");slots.removeAllViews();error.setText(message);error.setVisibility(VISIBLE);}
+    private void showError(String message){extra.setText("");rainLine.setText("");temp.setText("—");condition.setText("");range.setText("");slots.removeAllViews();error.setText(message);error.setVisibility(VISIBLE);}
     private String deg(double v){return Math.round(v)+"°";}
     /** How old the saved forecast is: offline, Home shows the last one it got, and says so once it is stale. */
     private long age(){return System.currentTimeMillis()-host.prefs().getLong("weather_at",0);}
@@ -119,8 +122,8 @@ final class WeatherWidget extends Widget {
             ArrayList<String> lines=new ArrayList<>();
             if(now.has("apparent_temperature"))lines.add(L.f("Feels like {0}",deg(now.getDouble("apparent_temperature"))));
             if(now.has("wind_speed_10m"))lines.add(L.f("Wind {0}",Math.round(now.getDouble("wind_speed_10m"))+(key(place()).endsWith("F")?" mph":" km/h")));
-            JSONArray rain=day.optJSONArray("precipitation_probability_max");if(rain!=null)lines.add(L.f("Rain {0}",rain.optInt(d)+" %"));
-            extra.setText(android.text.TextUtils.join("\n",lines));
+            extra.setText(android.text.TextUtils.join("  ·  ",lines));
+            JSONArray rain=day.optJSONArray("precipitation_probability_max");rainLine.setText(rain!=null?L.f("Rain {0}",rain.optInt(d)+" %"):"");
             fillSlots(false);
         }catch(JSONException e){showError("Weather is unavailable right now");}
     }
