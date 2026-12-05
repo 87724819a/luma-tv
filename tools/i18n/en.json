@@ -529,6 +529,12 @@
   ],
   "code": "private String[] homeLayouts(){return house&&!Promo.on?new String[]{\"Full Home\",\"Six apps + scenes\",\"Three apps + scenes\",\"Apps and wallpaper only\"}:new String[]{\"Full Home\",\"Six apps\",\"Three apps\",\"Apps and wallpaper on"
  },
+ "Twelve apps": {
+  "where": [
+   "MainActivity.java:67"
+  ],
+  "note": "Home layout: twelve favourite apps in two rows"
+ },
  "Home": {
   "where": [
    "MainActivity.java:424",

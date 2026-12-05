@@ -20,7 +20,7 @@ import java.util.Locale;
 /** Disposable Home artwork, keyed to the installed app and the current UI language. */
 final class HomeArtCache {
     private static final int SCHEMA = 1;
-    private static final int MAX_APPS = 9;
+    private static final int MAX_APPS = 12; // Home zeigt bis zu zwoelf Apps
     private static final int MAX_IMAGE_BYTES = 256 * 1024;
     private final AtomicFile file;
 

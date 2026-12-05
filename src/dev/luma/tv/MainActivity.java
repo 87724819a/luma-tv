@@ -64,8 +64,8 @@ public final class MainActivity extends Activity {
     private static final String CHRISTMAS_MODE="christmas_mode", HOME_LAYOUT="home_layout", HOLIDAY_WALLPAPER="holiday_wallpaper", SNOW="christmas_snow", CHRISTMAS_ALWAYS="christmas_always", CELEBRATE="christmas_celebrate";
     private static final String[] SNOW_CHOICES={"Falling and on icons","Falling only","On icons only","Off"};
     /** Home layout names; without House Control TV there are no scenes to mention. */
-    private String[] homeLayouts(){return house&&!Promo.on?new String[]{"Full Home","Six apps + scenes","Three apps + scenes","Apps and wallpaper only"}:new String[]{"Full Home","Six apps","Three apps","Apps and wallpaper only"};}
-    private static final int FULL_HOME=0, SIX_APPS=1, THREE_APPS=2, WALLPAPER_ONLY=3;
+    private String[] homeLayouts(){return house&&!Promo.on?new String[]{"Full Home","Six apps + scenes","Three apps + scenes","Apps and wallpaper only","Twelve apps"}:new String[]{"Full Home","Six apps","Three apps","Apps and wallpaper only","Twelve apps"};}
+    private static final int FULL_HOME=0, SIX_APPS=1, THREE_APPS=2, WALLPAPER_ONLY=3, TWELVE_APPS=4;
     private final BroadcastReceiver packages=new BroadcastReceiver(){
         @Override public void onReceive(Context context,Intent intent){
             Uri data=intent.getData();if(data==null)return;
@@ -298,7 +298,10 @@ public final class MainActivity extends Activity {
         content.animate().cancel();
         content.animate().alpha(0).setDuration(220).setInterpolator(ease).withEndAction(()->{if(!started){content.setAlpha(1);return;}showPage(page,true);content.setAlpha(0);content.animate().alpha(1).setDuration(420).setInterpolator(ease).start();}).start();
     }
-    private int homeLayout(){return Math.max(FULL_HOME,Math.min(WALLPAPER_ONLY,prefs.getInt(HOME_LAYOUT,FULL_HOME)));}
+    private int homeLayout(){return Math.max(FULL_HOME,Math.min(TWELVE_APPS,prefs.getInt(HOME_LAYOUT,FULL_HOME)));}
+    /** How many favourites Home shows: twelve in two rows with the Twelve apps layout, else six. */
+    private int homeApps(){return homeLayout()==TWELVE_APPS?12:6;}
+    private boolean twelveHome(){return page.equals("home")&&homeLayout()==TWELVE_APPS;}
     private boolean minimalHome(){return page.equals("home")&&homeLayout()==WALLPAPER_ONLY;}
     private boolean compactHome(){return page.equals("home")&&homeLayout()==THREE_APPS;}
     private void focusMinimalNavigation(){tabs.get(1).requestFocus();}
@@ -367,7 +370,7 @@ public final class MainActivity extends Activity {
         int layout=homeLayout(),fits;
         if(layout==WALLPAPER_ONLY)fits=FITS_OPEN;
         else if(layout==THREE_APPS)fits=house?FITS_THREE:FITS_SIX;
-        else if(layout==SIX_APPS)fits=FITS_SIX;
+        else if(layout==SIX_APPS||layout==TWELVE_APPS)fits=FITS_SIX;
         else fits=WidgetBoard.pages(prefs,house,InputsWidget.available(this,prefs)).isEmpty()?FITS_SIX:FITS_FULL;
         ArrayList<Integer> matches=new ArrayList<>();
         boolean winter=afterChristmas();
@@ -535,7 +538,7 @@ public final class MainActivity extends Activity {
     private void saveHomeArt(){
         if(!loaded)return;
         ArrayList<App> favorites=visibleApps(false);
-        LinkedHashSet<App> keep=new LinkedHashSet<>(favorites.subList(0,Math.min(6,favorites.size())));
+        LinkedHashSet<App> keep=new LinkedHashSet<>(favorites.subList(0,Math.min(homeApps(),favorites.size())));
         List<App> snapshot=new ArrayList<>(keep);
         appLoader.execute(()->homeArt.write(snapshot));
     }
@@ -584,7 +587,7 @@ public final class MainActivity extends Activity {
         sceneryShade.animate().cancel();float shade=page.equals("settings")?1:0;
         if(transition)sceneryShade.animate().alpha(shade).setDuration(320).setInterpolator(ease).start();else sceneryShade.setAlpha(shade);
         if (page.equals("settings")) { settings(focus); animatePage(previous,transition); return; }
-        boolean home=page.equals("home"), compact=compactHome();
+        boolean home=page.equals("home"), compact=compactHome(), twelve=twelveHome();
         hero=new FrameLayout(this){@Override public boolean hasOverlappingRendering(){return false;}};
         heroTitle=text(home ? welcome() : "All your apps", 42, ink(0xFF), "sans-serif-medium");
         heroTitle.setLetterSpacing(-.035f); heroTitle.setSingleLine(true); heroTitle.setEllipsize(android.text.TextUtils.TruncateAt.END); shadow(heroTitle,10);
@@ -596,7 +599,7 @@ public final class MainActivity extends Activity {
         ArrayList<ArrayList<String>> layout=home&&homeLayout==FULL_HOME?WidgetBoard.pages(prefs,house,InputsWidget.available(this,prefs)):new ArrayList<>();
         boolean housePage=false;for(ArrayList<String> p:layout)housePage|=p.contains("house");
         boolean scenesOnly=home&&house&&!Promo.on&&(compact||homeLayout==SIX_APPS); // the promo demo never shows the owner's scenes
-        content.addView(hero,pos(864,88,48,home?(!layout.isEmpty()||scenesOnly?96:272):100));
+        content.addView(hero,pos(864,88,48,home?(!layout.isEmpty()||scenesOnly?96:twelve?160:272):100));
         if(minimal)hero.setVisibility(View.GONE);
         heroKey=home?"@greeting":"";
         remoteBadge=null;remoteBadgeUrl=null;if(home)syncRemoteBadge();
@@ -635,7 +638,7 @@ public final class MainActivity extends Activity {
         rows=new LinearLayout(this); rows.setOrientation(LinearLayout.VERTICAL); rows.setClipChildren(false); rows.setClipToPadding(false);
         rows.setPadding(px(48),px(home?16:10),compact?0:px(48),px(30));
         scroll.addView(rows,new ScrollView.LayoutParams(-1,-2));
-        content.addView(scroll,pos(compact?516:960, home ? 150 : 330,0,home ? 388 : 200));
+        content.addView(scroll,pos(compact?516:960, home ? (twelve?262:150) : 330,0,home ? (twelve?276:388) : 200));
         renderAppShelf(focus);
         animatePage(previous,transition);
     }
@@ -647,7 +650,7 @@ public final class MainActivity extends Activity {
             // The first three favourites, in the order set with Hold OK.
             while(list.size()>3)list.remove(list.size()-1);
         }
-        int count=home?Math.min(6,list.size()):list.size();
+        int count=home?Math.min(homeApps(),list.size()):list.size();
         if(count>0&&tiles.size()==count){
             boolean same=true;
             for(int i=0;i<count;i++)if(tiles.get(i).app!=list.get(i)){same=false;break;}
