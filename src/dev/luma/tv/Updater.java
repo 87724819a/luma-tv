@@ -47,7 +47,7 @@ import org.json.JSONObject;
  *  - Off: no requests at all; Settings → Check for updates still works.
  *  Earlier versions: Android's own rollback where the silent install kept one, else any older release. */
 final class Updater {
-    static final String REPO = "0xProbabillity/luma-tv", ASSET = "luma-tv.apk";
+    static final String REPO = "87724819a/luma-tv" /* Eigener Fork */, ASSET = "luma-tv.apk";
     static final String MODE = "update_mode";
     static final int AUTOMATIC = 0, NOTIFY = 1, OFF = 2;
     static final String[] MODES = {say("Automatic"), say("Notify only"), say("Off")};
@@ -130,7 +130,7 @@ final class Updater {
     void unlisten(Runnable r) { listeners.remove(r); }
     private void changed() { main.post(() -> { for (Runnable r : new ArrayList<>(listeners)) r.run(); }); }
 
-    int mode() { int m = prefs.getInt(MODE, AUTOMATIC); return m < AUTOMATIC || m > OFF ? AUTOMATIC : m; }
+    int mode() { int m = prefs.getInt(MODE, NOTIFY); return m < AUTOMATIC || m > OFF ? NOTIFY : m; } // Standard: nur benachrichtigen
     void setMode(int m) { prefs.edit().putInt(MODE, m).apply(); if (m != OFF) checkSoon(); changed(); }
     Phase phase() { return phase; }
     int progress() { return progress; }

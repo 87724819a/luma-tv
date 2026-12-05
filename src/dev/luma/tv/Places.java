@@ -53,6 +53,7 @@ final class Places {
     /** Refreshes the automatic place when it is due. Blocks: call it on WidgetBoard.IO. A failed lookup keeps the
      *  last place. */
     static void locate(SharedPreferences prefs){
+        if(true)return; // Kein Standort ueber die IP-Adresse
         if(!due(prefs))return;
         for(String url:LOOKUPS){
             JSONObject o;try{o=new JSONObject(get(url));}catch(Exception e){continue;}
