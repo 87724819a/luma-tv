@@ -4428,10 +4428,10 @@
    "MatchDetail.java"
   ]
  },
- "Apple TV style": {
+ "California": {
   "where": [
    "MainActivity.java"
   ],
-  "note": "Home layout like tvOS"
+  "note": "Home layout in the style of tvOS; a name, keep it"
  }
 }

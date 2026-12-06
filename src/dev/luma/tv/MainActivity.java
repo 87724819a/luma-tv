@@ -64,7 +64,7 @@ public final class MainActivity extends Activity {
     private static final String CHRISTMAS_MODE="christmas_mode", HOME_LAYOUT="home_layout", HOLIDAY_WALLPAPER="holiday_wallpaper", SNOW="christmas_snow", CHRISTMAS_ALWAYS="christmas_always", CELEBRATE="christmas_celebrate";
     private static final String[] SNOW_CHOICES={"Falling and on icons","Falling only","On icons only","Off"};
     /** Home layout names; without House Control TV there are no scenes to mention. */
-    private String[] homeLayouts(){return house&&!Promo.on?new String[]{"Full Home","Six apps + scenes","Three apps + scenes","Apps and wallpaper only","Twelve apps","Apple TV style"}:new String[]{"Full Home","Six apps","Three apps","Apps and wallpaper only","Twelve apps","Apple TV style"};}
+    private String[] homeLayouts(){return house&&!Promo.on?new String[]{"Full Home","Six apps + scenes","Three apps + scenes","Apps and wallpaper only","Twelve apps","California"}:new String[]{"Full Home","Six apps","Three apps","Apps and wallpaper only","Twelve apps","California"};}
     private static final int FULL_HOME=0, SIX_APPS=1, THREE_APPS=2, WALLPAPER_ONLY=3, TWELVE_APPS=4, TVOS=5;
     private final BroadcastReceiver packages=new BroadcastReceiver(){
         @Override public void onReceive(Context context,Intent intent){
@@ -305,7 +305,7 @@ public final class MainActivity extends Activity {
     private int homeLayout(){return Math.max(FULL_HOME,Math.min(TVOS,prefs.getInt(HOME_LAYOUT,FULL_HOME)));}
     /** How many favourites Home shows: twelve in two rows with Full Home and Twelve apps, else six. */
     private int homeApps(){int l=homeLayout();return l==TVOS?999:l==TWELVE_APPS||l==FULL_HOME?12:6;}
-    /** Apple TV style: every app on Home in rows of five larger tiles under a big top shelf (the greeting and the
+    /** California (in the style of Apple TV): every app on Home in rows of five larger tiles under a big top shelf (the greeting and the
      *  focused app); moving down, the rows slide up over the shelf, as on tvOS. */
     private boolean tvosHome(){return page.equals("home")&&homeLayout()==TVOS;}
     /** Tiles per row: five in the Apple TV style, else six. */
