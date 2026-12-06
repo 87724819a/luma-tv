@@ -64,7 +64,7 @@ public final class MainActivity extends Activity {
     private static final String CHRISTMAS_MODE="christmas_mode", HOME_LAYOUT="home_layout", HOLIDAY_WALLPAPER="holiday_wallpaper", SNOW="christmas_snow", CHRISTMAS_ALWAYS="christmas_always", CELEBRATE="christmas_celebrate";
     private static final String[] SNOW_CHOICES={"Falling and on icons","Falling only","On icons only","Off"};
     /** Home layout names; without House Control TV there are no scenes to mention. */
-    private String[] homeLayouts(){return house&&!Promo.on?new String[]{"Full Home","Six apps + scenes","Three apps + scenes","Apps and wallpaper only","Twelve apps","California"}:new String[]{"Full Home","Six apps","Three apps","Apps and wallpaper only","Twelve apps","California"};}
+    private String[] homeLayouts(){return house&&!Promo.on?new String[]{"Full Home","Six apps + scenes","Three apps + scenes","Apps and wallpaper only","Twelve apps"}:new String[]{"Full Home","Six apps","Three apps","Apps and wallpaper only","Twelve apps"};}
     private static final int FULL_HOME=0, SIX_APPS=1, THREE_APPS=2, WALLPAPER_ONLY=3, TWELVE_APPS=4, TVOS=5;
     private final BroadcastReceiver packages=new BroadcastReceiver(){
         @Override public void onReceive(Context context,Intent intent){
@@ -302,7 +302,25 @@ public final class MainActivity extends Activity {
         content.animate().cancel();
         content.animate().alpha(0).setDuration(220).setInterpolator(ease).withEndAction(()->{if(!started){content.setAlpha(1);return;}showPage(page,true);content.setAlpha(0);content.animate().alpha(1).setDuration(420).setInterpolator(ease).start();}).start();
     }
-    private int homeLayout(){return Math.max(FULL_HOME,Math.min(TVOS,prefs.getInt(HOME_LAYOUT,FULL_HOME)));}
+    /** The layout Home uses: California's own when that skin is on, else the one chosen under Home layout. */
+    private int homeLayout(){return california()?TVOS:chosenLayout();}
+    private int chosenLayout(){return Math.max(FULL_HOME,Math.min(TWELVE_APPS,prefs.getInt(HOME_LAYOUT,FULL_HOME)));}
+    /* ---------- Skins ---------- */
+    /** Skins change Home's whole look beyond the layout. Standard: Luma as it is, with the chosen Home layout.
+     *  California: in the style of Apple TV (see tvosHome). */
+    private static final String[] SKINS={"standard","california"};
+    private static final String[] SKIN_NAMES={"Standard","California"};
+    private String skin(){
+        // Earlier, California was a Home layout (the sixth): that choice becomes the skin.
+        if(!prefs.contains("skin")&&prefs.getInt(HOME_LAYOUT,FULL_HOME)==TVOS)prefs.edit().putString("skin","california").putInt(HOME_LAYOUT,FULL_HOME).apply();
+        String s=prefs.getString("skin","standard");return Arrays.asList(SKINS).contains(s)?s:"standard";
+    }
+    private boolean california(){return skin().equals("california");}
+    private void chooseSkin(int settingsRow){
+        menu("Skin",SKIN_NAMES,Arrays.asList(SKINS).indexOf(skin()),index->{
+            prefs.edit().putString("skin",SKINS[index]).apply();showPage("settings",false);controlsFocus(settingsRow);
+        });
+    }
     /** How many favourites Home shows: twelve in two rows with Full Home and Twelve apps, else six. */
     private int homeApps(){int l=homeLayout();return l==TVOS?999:l==TWELVE_APPS||l==FULL_HOME?12:6;}
     /** California (in the style of Apple TV): every app on Home in rows of five larger tiles under a big top shelf (the greeting and the
@@ -2053,9 +2071,12 @@ public final class MainActivity extends Activity {
         controls.add(option(list,"Living wallpaper",null,"ambient",()->wallpaper.syncAmbient(),()->preview(THUMBS[wallpaperStyle()],"Living wallpaper","Clouds drift and water moves very slowly. Pauses whenever an app is open.")));
         controls.add(option(list,"Navigation sounds",null,"sound",()->{},()->preview(0,"Navigation sounds","Soft, quiet feedback as you move and open apps.")));
         caption(list,"Home",false);
+        int skinRow=controls.size();
+        controls.add(option(list,"Skin",()->L.t(SKIN_NAMES[Arrays.asList(SKINS).indexOf(skin())]),null,()->chooseSkin(skinRow),
+            ()->preview(0,"Skin","The whole look of Home. Standard is Luma with the Home layout below. California is in the style of Apple TV: every app in rows of five large tiles under a big top shelf.")));
         int layoutRow=controls.size();
-        controls.add(option(list,"Home layout",()->homeLayouts()[homeLayout()],null,()->chooseHomeLayout(layoutRow),
-            ()->preview(0,"Home layout","Choose which apps and scenes appear on Home. Apps and Settings stay available in the simplest layout.")));
+        controls.add(option(list,"Home layout",()->homeLayouts()[chosenLayout()]+(california()?"  ·  "+L.t("not with California"):""),null,()->chooseHomeLayout(layoutRow),
+            ()->preview(0,"Home layout","Choose which apps and scenes appear on Home. Apps and Settings stay available in the simplest layout. Used by the Standard skin.")));
         widgetsRow=controls.size();
         controls.add(option(list,"Home widgets",this::widgetSummary,null,this::widgetEditor,
             ()->{ArrayList<String> kinds=new ArrayList<>();if(house)kinds.add("Smart Home");kinds.add("Up Next");kinds.add("Weather");if(InputsWidget.count>0)kinds.add("Inputs");kinds.add("Now Playing");kinds.add("Control");
@@ -2367,7 +2388,7 @@ public final class MainActivity extends Activity {
     }
     @SuppressWarnings("unchecked") private void controlsFocus(int i) { root.post(()-> { Object tag=content.getTag(); if(tag instanceof ArrayList) ((ArrayList<View>)tag).get(i).requestFocus(); }); }
     private void chooseHomeLayout(int settingsRow){
-        menu("Home layout",homeLayouts(),homeLayout(),index->{
+        menu("Home layout",homeLayouts(),chosenLayout(),index->{
             prefs.edit().putInt(HOME_LAYOUT,index).apply();showPage("settings",false);controlsFocus(settingsRow);
         });
     }

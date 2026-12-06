@@ -748,5 +748,10 @@
  "Last meetings": "Letzte Duelle",
  "No earlier meetings": "Keine früheren Duelle",
  "{0} wins · {1} draws · {2} wins": "{0} Siege · {1} Remis · {2} Siege",
- "California": "California"
+ "California": "California",
+ "Skin": "Skin",
+ "Standard": "Standard",
+ "not with California": "nicht bei California",
+ "The whole look of Home. Standard is Luma with the Home layout below. California is in the style of Apple TV: every app in rows of five large tiles under a big top shelf.": "Das ganze Aussehen der Startseite. Standard ist Luma mit dem Startseiten-Layout darunter. California ist im Stil von Apple TV: alle Apps in Fünferreihen mit großen Kacheln unter einem großen Top Shelf.",
+ "Choose which apps and scenes appear on Home. Apps and Settings stay available in the simplest layout. Used by the Standard skin.": "Lege fest, welche Apps und Szenen auf der Startseite erscheinen. Apps und Einstellungen bleiben auch im einfachsten Layout erreichbar. Gilt für den Skin Standard."
 }

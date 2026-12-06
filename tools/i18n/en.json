@@ -4433,5 +4433,30 @@
    "MainActivity.java"
   ],
   "note": "Home layout in the style of tvOS; a name, keep it"
+ },
+ "Skin": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "Standard": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "not with California": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "The whole look of Home. Standard is Luma with the Home layout below. California is in the style of Apple TV: every app in rows of five large tiles under a big top shelf.": {
+  "where": [
+   "MainActivity.java"
+  ]
+ },
+ "Choose which apps and scenes appear on Home. Apps and Settings stay available in the simplest layout. Used by the Standard skin.": {
+  "where": [
+   "MainActivity.java"
+  ]
  }
 }
