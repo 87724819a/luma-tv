@@ -64,8 +64,8 @@ public final class MainActivity extends Activity {
     private static final String CHRISTMAS_MODE="christmas_mode", HOME_LAYOUT="home_layout", HOLIDAY_WALLPAPER="holiday_wallpaper", SNOW="christmas_snow", CHRISTMAS_ALWAYS="christmas_always", CELEBRATE="christmas_celebrate";
     private static final String[] SNOW_CHOICES={"Falling and on icons","Falling only","On icons only","Off"};
     /** Home layout names; without House Control TV there are no scenes to mention. */
-    private String[] homeLayouts(){return house&&!Promo.on?new String[]{"Full Home","Six apps + scenes","Three apps + scenes","Apps and wallpaper only","Twelve apps"}:new String[]{"Full Home","Six apps","Three apps","Apps and wallpaper only","Twelve apps"};}
-    private static final int FULL_HOME=0, SIX_APPS=1, THREE_APPS=2, WALLPAPER_ONLY=3, TWELVE_APPS=4;
+    private String[] homeLayouts(){return house&&!Promo.on?new String[]{"Full Home","Six apps + scenes","Three apps + scenes","Apps and wallpaper only","Twelve apps","Apple TV style"}:new String[]{"Full Home","Six apps","Three apps","Apps and wallpaper only","Twelve apps","Apple TV style"};}
+    private static final int FULL_HOME=0, SIX_APPS=1, THREE_APPS=2, WALLPAPER_ONLY=3, TWELVE_APPS=4, TVOS=5;
     private final BroadcastReceiver packages=new BroadcastReceiver(){
         @Override public void onReceive(Context context,Intent intent){
             Uri data=intent.getData();if(data==null)return;
@@ -302,9 +302,16 @@ public final class MainActivity extends Activity {
         content.animate().cancel();
         content.animate().alpha(0).setDuration(220).setInterpolator(ease).withEndAction(()->{if(!started){content.setAlpha(1);return;}showPage(page,true);content.setAlpha(0);content.animate().alpha(1).setDuration(420).setInterpolator(ease).start();}).start();
     }
-    private int homeLayout(){return Math.max(FULL_HOME,Math.min(TWELVE_APPS,prefs.getInt(HOME_LAYOUT,FULL_HOME)));}
+    private int homeLayout(){return Math.max(FULL_HOME,Math.min(TVOS,prefs.getInt(HOME_LAYOUT,FULL_HOME)));}
     /** How many favourites Home shows: twelve in two rows with Full Home and Twelve apps, else six. */
-    private int homeApps(){int l=homeLayout();return l==TWELVE_APPS||l==FULL_HOME?12:6;}
+    private int homeApps(){int l=homeLayout();return l==TVOS?999:l==TWELVE_APPS||l==FULL_HOME?12:6;}
+    /** Apple TV style: every app on Home in rows of five larger tiles under a big top shelf (the greeting and the
+     *  focused app); moving down, the rows slide up over the shelf, as on tvOS. */
+    private boolean tvosHome(){return page.equals("home")&&homeLayout()==TVOS;}
+    /** Tiles per row: five in the Apple TV style, else six. */
+    private int cols(){return tvosHome()?5:6;}
+    /** A tile's width; its face keeps the 132:76 shape. */
+    private float tileW(){return tvosHome()?156.8f:132;}
     private boolean twelveHome(){return page.equals("home")&&homeApps()==12;}
     /** Full Home with twelve apps: the widget row is drawn smaller so both rows of apps fit under it. */
     private static final float SMALL_WIDGETS=.65f;
@@ -548,7 +555,7 @@ public final class MainActivity extends Activity {
     private void saveHomeArt(){
         if(!loaded)return;
         ArrayList<App> favorites=visibleApps(false);
-        LinkedHashSet<App> keep=new LinkedHashSet<>(favorites.subList(0,Math.min(homeApps(),favorites.size())));
+        LinkedHashSet<App> keep=new LinkedHashSet<>(favorites.subList(0,Math.min(Math.min(12,homeApps()),favorites.size())));
         List<App> snapshot=new ArrayList<>(keep);
         appLoader.execute(()->homeArt.write(snapshot));
     }
@@ -611,8 +618,8 @@ public final class MainActivity extends Activity {
         ArrayList<ArrayList<String>> layout=home&&homeLayout==FULL_HOME?WidgetBoard.pages(prefs,house,InputsWidget.available(this,prefs),twelve?SMALL_WIDGETS:1):new ArrayList<>();
         boolean housePage=false;for(ArrayList<String> p:layout)housePage|=p.contains("house");
         boolean scenesOnly=home&&house&&!Promo.on&&(compact||homeLayout==SIX_APPS); // the promo demo never shows the owner's scenes
-        boolean smallWidgets=twelve&&!layout.isEmpty();
-        content.addView(hero,pos(864,88,48,home?(smallWidgets?72:!layout.isEmpty()||scenesOnly?96:twelve?160:272):100));
+        boolean smallWidgets=twelve&&!layout.isEmpty(),tvos=tvosHome();
+        content.addView(hero,pos(864,88,48,home?(tvos?112:smallWidgets?72:!layout.isEmpty()||scenesOnly?96:twelve?160:272):100));
         if(minimal)hero.setVisibility(View.GONE);
         heroKey=home?"@greeting":"";
         remoteBadge=null;remoteBadgeUrl=null;if(home)syncRemoteBadge();
@@ -653,9 +660,10 @@ public final class MainActivity extends Activity {
         scroll=new ScrollView(this); scroll.setFillViewport(false); scroll.setClipChildren(false); scroll.setClipToPadding(false);
         scroll.setVerticalScrollBarEnabled(false); scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         rows=new LinearLayout(this); rows.setOrientation(LinearLayout.VERTICAL); rows.setClipChildren(false); rows.setClipToPadding(false);
-        rows.setPadding(px(48),px(home&&!smallWidgets?16:10),compact?0:px(48),px(home&&twelve?8:30));
+        rows.setPadding(px(48),px(tvos?166:home&&!smallWidgets?16:10),compact?0:px(48),px(home&&twelve?8:30));
         scroll.addView(rows,new ScrollView.LayoutParams(-1,-2));
-        content.addView(scroll,pos(compact?516:960, home ? (smallWidgets?250:twelve?262:150) : 330,0,home ? (smallWidgets?290:twelve?276:388) : 200));
+        content.addView(scroll,pos(compact?516:960, home ? (tvos?460:smallWidgets?250:twelve?262:150) : 330,0,home ? (tvos?80:smallWidgets?290:twelve?276:388) : 200));
+        if(tvos){final View shelf=hero;scroll.setOnScrollChangeListener((v,x,y,ox,oy)->shelf.setAlpha(Math.max(0,1-y/(float)px(110))));}
         renderAppShelf(focus);
         animatePage(previous,transition);
     }
@@ -680,16 +688,17 @@ public final class MainActivity extends Activity {
         } else if (list.isEmpty()) {
             rows.addView(text("Your home is empty. Find your apps in the Apps tab.",15,ink(0xBB),"sans-serif"));
         } else {
-            for (int start=0;start<count;start+=6) {
+            int cols=cols();float tw=tileW(),faceH=tw*76/132,gap=(864-cols*tw)/(cols-1);
+            for (int start=0;start<count;start+=cols) {
                 LinearLayout row=new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setClipChildren(false); row.setClipToPadding(false); row.setGravity(Gravity.TOP);
-                for (int i=start;i<Math.min(start+6,count);i++) {
+                for (int i=start;i<Math.min(start+cols,count);i++) {
                     App app=list.get(i); Tile tile=new Tile(app,i);
-                    LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(px(132),px(108));
-                    if (i>start) tp.setMarginStart(px(14.4f));
+                    LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(px(tw),px(faceH+32));
+                    if (i>start) tp.setMarginStart(px(gap));
                     row.addView(tile,tp); tiles.add(tile);
                 }
-                rows.addView(row,new LinearLayout.LayoutParams(-1,px(112)));
+                rows.addView(row,new LinearLayout.LayoutParams(-1,px(faceH+36)));
             }
         }
         if(focus){
@@ -1605,7 +1614,7 @@ public final class MainActivity extends Activity {
         if(key==KeyEvent.KEYCODE_DPAD_CENTER||key==KeyEvent.KEYCODE_ENTER||key==KeyEvent.KEYCODE_BACK){if(e.getAction()==KeyEvent.ACTION_UP)stopMoving();return true;}
         int back=L.rtl()?KeyEvent.KEYCODE_DPAD_RIGHT:KeyEvent.KEYCODE_DPAD_LEFT,ahead=L.rtl()?KeyEvent.KEYCODE_DPAD_LEFT:KeyEvent.KEYCODE_DPAD_RIGHT;
         int i=tiles.indexOf(t),j;
-        if(key==back)j=i-1;else if(key==ahead)j=i+1;else if(key==KeyEvent.KEYCODE_DPAD_UP)j=i-6;else if(key==KeyEvent.KEYCODE_DPAD_DOWN)j=i+6;else return false;
+        if(key==back)j=i-1;else if(key==ahead)j=i+1;else if(key==KeyEvent.KEYCODE_DPAD_UP)j=i-cols();else if(key==KeyEvent.KEYCODE_DPAD_DOWN)j=i+cols();else return false;
         if(e.getAction()!=KeyEvent.ACTION_DOWN||i<0||j<0||j>=tiles.size())return true;
         String pkg=t.app.pkg,target=tiles.get(j).app.pkg;
         ArrayList<String> ids=order();ids.remove(pkg);int at=ids.indexOf(target);if(at<0)return true;
@@ -2415,9 +2424,10 @@ public final class MainActivity extends Activity {
                 snow.setBackground(new SnowCap(false,app.pkg.hashCode()));face.addView(snow,new FrameLayout.LayoutParams(-1,-1));
             }
             rim=shape(Color.TRANSPARENT,16);rim.setStroke(px(1.2f),0xF0FFFFFF);rim.setAlpha(0);face.setForeground(rim);
-            addView(face,pos(132,76,0,0));
+            float tw=tileW(),faceH=tw*76/132;
+            addView(face,pos(tw,faceH,0,0));
             label=text(L.v(app.label),13.5f,ink(0xFF),"sans-serif-medium");label.setGravity(Gravity.CENTER);label.setSingleLine(true);label.setEllipsize(android.text.TextUtils.TruncateAt.END);label.setAlpha(0);shadow(label,6);
-            addView(label,pos(160,22,-14,88));
+            addView(label,pos(tw+28,22,-14,faceH+12));
             movement=new TileMotion(this);
             setOnFocusChangeListener((v,f)-> {
                 movement.focus(f);
@@ -2426,7 +2436,7 @@ public final class MainActivity extends Activity {
                 setTranslationZ(px(f?20:0));
                 if(f) {
                     selectApp(app);wallpaper.follow(index);
-                    if(index<6) scroll.post(()->scroll.smoothScrollTo(0,0));
+                    if(index<cols()) scroll.post(()->scroll.smoothScrollTo(0,0));
                     else requestRectangleOnScreen(new Rect(-px(12),-px(14),getWidth()+px(12),getHeight()+px(5)),false);
                 }
             });
@@ -2441,7 +2451,8 @@ public final class MainActivity extends Activity {
                 if(compactHome()&&key==(L.rtl()?KeyEvent.KEYCODE_DPAD_LEFT:KeyEvent.KEYCODE_DPAD_RIGHT)&&index==tiles.size()-1&&houseWidgets!=null){
                     houseWidgets.focusFirstScene();return true;
                 }
-                if(key==KeyEvent.KEYCODE_DPAD_UP && index<6){
+                int cols=cols();
+                if(key==KeyEvent.KEYCODE_DPAD_UP && index<cols){
                     if(minimalHome()){focusMinimalNavigation();return true;}
                     int[] l=new int[2];getLocationOnScreen(l);float x=l[0]+getWidth()/2f;
                     View above=!page.equals("home")||board==null?null:board.onHouse()?null:board.nearest(x);
@@ -2450,11 +2461,12 @@ public final class MainActivity extends Activity {
                     return true;}
                 int next=-1;
                 int back=L.rtl()?KeyEvent.KEYCODE_DPAD_RIGHT:KeyEvent.KEYCODE_DPAD_LEFT,ahead=L.rtl()?KeyEvent.KEYCODE_DPAD_LEFT:KeyEvent.KEYCODE_DPAD_RIGHT;
-                if(key==back && index%6>0) next=index-1;
-                if(key==ahead && index%6<5 && index+1<tiles.size()) next=index+1;
-                if(key==KeyEvent.KEYCODE_DPAD_DOWN && index+6<tiles.size()) next=index+6;
-                if(key==KeyEvent.KEYCODE_DPAD_UP && index>=6) next=index-6;
-                if(next>=0){if(e.getRepeatCount()==0 || e.getRepeatCount()%2==0){homeGreeting=false;lastDirectionX=Integer.compare(next%6,index%6)*(L.rtl()?-1:1);lastDirectionY=Integer.compare(next/6,index/6);navigationSound(next);tiles.get(next).requestFocus();}return true;}
+                if(key==back && index%cols>0) next=index-1;
+                if(key==ahead && index%cols<cols-1 && index+1<tiles.size()) next=index+1;
+                if(key==KeyEvent.KEYCODE_DPAD_DOWN && index+cols<tiles.size()) next=index+cols;
+                if(key==KeyEvent.KEYCODE_DPAD_DOWN && index+cols>=tiles.size() && index/cols<(tiles.size()-1)/cols) next=tiles.size()-1;
+                if(key==KeyEvent.KEYCODE_DPAD_UP && index>=cols) next=index-cols;
+                if(next>=0){if(e.getRepeatCount()==0 || e.getRepeatCount()%2==0){homeGreeting=false;lastDirectionX=Integer.compare(next%cols,index%cols)*(L.rtl()?-1:1);lastDirectionY=Integer.compare(next/cols,index/cols);navigationSound(next);tiles.get(next).requestFocus();}return true;}
                 return key==KeyEvent.KEYCODE_DPAD_LEFT || key==KeyEvent.KEYCODE_DPAD_RIGHT || key==KeyEvent.KEYCODE_DPAD_DOWN;
             });
         }

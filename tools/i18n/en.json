@@ -4427,5 +4427,11 @@
   "where": [
    "MatchDetail.java"
   ]
+ },
+ "Apple TV style": {
+  "where": [
+   "MainActivity.java"
+  ],
+  "note": "Home layout like tvOS"
  }
 }
