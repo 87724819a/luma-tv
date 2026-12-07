@@ -307,9 +307,10 @@ public final class MainActivity extends Activity {
     private int chosenLayout(){return Math.max(FULL_HOME,Math.min(TWELVE_APPS,prefs.getInt(HOME_LAYOUT,FULL_HOME)));}
     /* ---------- Skins ---------- */
     /** Skins change Home's whole look beyond the layout. Standard: Luma as it is, with the chosen Home layout.
-     *  California: in the style of Apple TV (see tvosHome). */
-    private static final String[] SKINS={"standard","california"};
-    private static final String[] SKIN_NAMES={"Standard","California"};
+     *  California: in the style of Apple TV (see tvosHome). Westfalen: Standard with the apps used last in place of
+     *  the news widgets (WidgetBoard.pages). */
+    private static final String[] SKINS={"standard","california","westfalen"};
+    private static final String[] SKIN_NAMES={"Standard","California","Westfalen"};
     private String skin(){
         // Earlier, California was a Home layout (the sixth): that choice becomes the skin.
         if(!prefs.contains("skin")&&prefs.getInt(HOME_LAYOUT,FULL_HOME)==TVOS)prefs.edit().putString("skin","california").putInt(HOME_LAYOUT,FULL_HOME).apply();
@@ -2073,7 +2074,7 @@ public final class MainActivity extends Activity {
         caption(list,"Home",false);
         int skinRow=controls.size();
         controls.add(option(list,"Skin",()->L.t(SKIN_NAMES[Arrays.asList(SKINS).indexOf(skin())]),null,()->chooseSkin(skinRow),
-            ()->preview(0,"Skin","The whole look of Home. Standard is Luma with the Home layout below. California is in the style of Apple TV: every app in rows of five large tiles under a big top shelf.")));
+            ()->preview(0,"Skin","The whole look of Home. Standard is Luma with the Home layout below. California is in the style of Apple TV: every app in rows of five large tiles under a big top shelf. Westfalen is Standard with your recently used apps in place of the news.")));
         int layoutRow=controls.size();
         controls.add(option(list,"Home layout",()->homeLayouts()[chosenLayout()]+(california()?"  ·  "+L.t("not with California"):""),null,()->chooseHomeLayout(layoutRow),
             ()->preview(0,"Home layout","Choose which apps and scenes appear on Home. Apps and Settings stay available in the simplest layout. Used by the Standard skin.")));

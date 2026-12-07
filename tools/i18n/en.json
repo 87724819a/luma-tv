@@ -4449,7 +4449,7 @@
    "MainActivity.java"
   ]
  },
- "The whole look of Home. Standard is Luma with the Home layout below. California is in the style of Apple TV: every app in rows of five large tiles under a big top shelf.": {
+ "The whole look of Home. Standard is Luma with the Home layout below. California is in the style of Apple TV: every app in rows of five large tiles under a big top shelf. Westfalen is Standard with your recently used apps in place of the news.": {
   "where": [
    "MainActivity.java"
   ]
@@ -4457,6 +4457,21 @@
  "Choose which apps and scenes appear on Home. Apps and Settings stay available in the simplest layout. Used by the Standard skin.": {
   "where": [
    "MainActivity.java"
+  ]
+ },
+ "Westfalen": {
+  "where": [
+   "UpNextWidget.java"
+  ]
+ },
+ "Apps you open will appear here.": {
+  "where": [
+   "UpNextWidget.java"
+  ]
+ },
+ "The apps you used last, in the Westfalen skin (in place of the news).": {
+  "where": [
+   "UpNextWidget.java"
   ]
  }
 }

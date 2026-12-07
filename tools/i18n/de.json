@@ -752,6 +752,9 @@
  "Skin": "Skin",
  "Standard": "Standard",
  "not with California": "nicht bei California",
- "The whole look of Home. Standard is Luma with the Home layout below. California is in the style of Apple TV: every app in rows of five large tiles under a big top shelf.": "Das ganze Aussehen der Startseite. Standard ist Luma mit dem Startseiten-Layout darunter. California ist im Stil von Apple TV: alle Apps in Fünferreihen mit großen Kacheln unter einem großen Top Shelf.",
- "Choose which apps and scenes appear on Home. Apps and Settings stay available in the simplest layout. Used by the Standard skin.": "Lege fest, welche Apps und Szenen auf der Startseite erscheinen. Apps und Einstellungen bleiben auch im einfachsten Layout erreichbar. Gilt für den Skin Standard."
+ "Choose which apps and scenes appear on Home. Apps and Settings stay available in the simplest layout. Used by the Standard skin.": "Lege fest, welche Apps und Szenen auf der Startseite erscheinen. Apps und Einstellungen bleiben auch im einfachsten Layout erreichbar. Gilt für den Skin Standard.",
+ "The whole look of Home. Standard is Luma with the Home layout below. California is in the style of Apple TV: every app in rows of five large tiles under a big top shelf. Westfalen is Standard with your recently used apps in place of the news.": "Das ganze Aussehen der Startseite. Standard ist Luma mit dem Startseiten-Layout darunter. California ist im Stil von Apple TV: alle Apps in Fünferreihen mit großen Kacheln unter einem großen Top Shelf. Westfalen ist Standard mit deinen zuletzt benutzten Apps anstelle der Nachrichten.",
+ "Westfalen": "Westfalen",
+ "Apps you open will appear here.": "Apps, die du öffnest, erscheinen hier.",
+ "The apps you used last, in the Westfalen skin (in place of the news).": "Die zuletzt benutzten Apps, im Skin Westfalen (anstelle der Nachrichten)."
 }

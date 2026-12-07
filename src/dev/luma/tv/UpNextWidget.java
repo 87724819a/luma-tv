@@ -31,16 +31,20 @@ final class UpNextWidget extends Widget {
     static final android.util.LruCache<String,Bitmap> posters=new android.util.LruCache<String,Bitmap>(6*1024*1024){@Override protected int sizeOf(String key,Bitmap b){return b.getByteCount();}};
     static final class Item{String key,title,line,detail,pkg,art;Intent intent;float progress=-1;boolean app,allow;}
 
-    final float cardW=(w-PAD*2-GAP_X*(SLOTS-1))/SLOTS,cardH=cardW*9/16;
+    /** Recently used: the same cards with only the recent apps, five of them (the Westfalen skin's widget). */
+    final boolean recentOnly;final int slots;
+    final float cardW,cardH;
     final FrameLayout cards;
     final TextView empty;
     String shown=null;   // null: nothing shown yet, so an empty list still shows its message
 
-    UpNextWidget(Context context,WidgetBoard.Host host){
-        super(context,host,WidgetBoard.width("upnext"));
-        TextView caption=text("Up Next",12.5f,ink(0x99),"sans-serif-medium");addView(caption,pos(200,16,PAD+2,14));
+    UpNextWidget(Context context,WidgetBoard.Host host){this(context,host,"upnext");}
+    UpNextWidget(Context context,WidgetBoard.Host host,String id){
+        super(context,host,WidgetBoard.width(id));
+        recentOnly=id.equals("recent");slots=recentOnly?5:SLOTS;cardW=(w-PAD*2-GAP_X*(slots-1))/slots;cardH=cardW*9/16;
+        TextView caption=text(recentOnly?"Recently used":"Up Next",12.5f,ink(0x99),"sans-serif-medium");addView(caption,pos(200,16,PAD+2,14));
         cards=new FrameLayout(context);cards.setClipChildren(false);cards.setClipToPadding(false);addView(cards,new LayoutParams(-1,-1));
-        empty=text("Shows and videos you start will appear here.",13,ink(0x99),"sans-serif");empty.setGravity(Gravity.CENTER);empty.setVisibility(GONE);addView(empty,pos(w-PAD*2,20,PAD,88));
+        empty=text(recentOnly?"Apps you open will appear here.":"Shows and videos you start will appear here.",13,ink(0x99),"sans-serif");empty.setGravity(Gravity.CENTER);empty.setVisibility(GONE);addView(empty,pos(w-PAD*2,20,PAD,88));
         refresh();
     }
     @Override void refresh(){
@@ -54,14 +58,25 @@ final class UpNextWidget extends Widget {
 
     private ArrayList<Item> load(Context context){
         ArrayList<Item> items=new ArrayList<>();HashSet<String> seen=new HashSet<>();
+        if(recentOnly){
+            HashMap<String,Long> lastUsed=new HashMap<>();
+            for(String pkg:recent(context,lastUsed)){
+                if(items.size()>=slots)break;
+                MainActivity.App a=host.app(pkg);if(a==null)continue;
+                Item i=new Item();i.app=true;i.pkg=pkg;i.key="app:"+pkg;i.title=a.label;
+                long at=lastUsed.containsKey(pkg)?lastUsed.get(pkg):0;i.line=at>0?ago(at):"Recently used";i.detail=at>0?opened(at):"Recently used";
+                items.add(i);
+            }
+            return items;
+        }
         if(Promo.on){for(Object[] v:Promo.videos()){Item i=new Item();i.pkg="com.google.android.youtube.tv";i.key="promo:"+v[0];i.title=(String)v[0];
             if(v[2] instanceof Integer){int m=(Integer)v[2];String state=m>0?left(m*60000L):L.t("Next episode");i.line=join(state,"YouTube");i.detail=join((String)v[1],join(state,L.f("in {0}","YouTube")));}
             else{i.line=(String)v[1];i.detail=(String)v[2];}i.art=v[3] instanceof String?(String)v[3]:"res:"+v[3];i.progress=(Float)v[4]>0?(Float)v[4]:-1;items.add(i);}return items;}
         boolean listings=context.checkSelfPermission(LISTINGS)==PackageManager.PERMISSION_GRANTED;
         boolean exists=true;try{context.getPackageManager().getPermissionInfo(LISTINGS,0);}catch(PackageManager.NameNotFoundException e){exists=false;}   // no TV provider (not a TV): no Watch Next to ask for
-        if(listings)for(Item i:watchNext(context))if(items.size()<SLOTS&&seen.add(i.key)){items.add(i);}
+        if(listings)for(Item i:watchNext(context))if(items.size()<slots&&seen.add(i.key)){items.add(i);}
         HashSet<String> withPrograms=new HashSet<>();for(Item i:items)withPrograms.add(i.pkg);
-        int room=SLOTS-items.size()-(listings||!exists?0:1);
+        int room=slots-items.size()-(listings||!exists?0:1);
         HashMap<String,Long> lastUsed=new HashMap<>();
         for(String pkg:recent(context,lastUsed)){
             if(room<=0)break;if(withPrograms.contains(pkg))continue;
