@@ -158,6 +158,7 @@ final class UpNextWidget extends Widget {
         StringBuilder key=new StringBuilder();for(Item i:items)key.append(i.key).append('|').append(i.app?"":i.line).append('|').append(i.progress).append(';');
         if(!isAttachedToWindow())return;
         if(key.toString().equals(shown)){
+            focusFirstOnWake();
             for(int s=0;s<Math.min(items.size(),cards.getChildCount());s++){Object tag=cards.getChildAt(s).getTag();String line=items.get(s).line==null?"":items.get(s).line;if(tag instanceof TextView&&!line.contentEquals(((TextView)tag).getText()))((TextView)tag).setText(line);}
             return;
         }
@@ -167,6 +168,11 @@ final class UpNextWidget extends Widget {
         empty.setVisibility(items.isEmpty()?VISIBLE:GONE);
         for(int s=0;s<items.size();s++)cards.addView(card(items.get(s),s),pos(cardW,cardH+46,PAD+s*(cardW+GAP_X),CARD_Y));
         if(focusedSlot>=0&&cards.getChildCount()>0)cards.getChildAt(Math.min(focusedSlot,cards.getChildCount()-1)).requestFocus();
+        focusFirstOnWake();
+    }
+    /** Recently used, just after the TV was switched on: the first app takes the focus. */
+    void focusFirstOnWake(){
+        if(recentOnly&&cards.getChildCount()>0&&host.takeWakeFocus())cards.getChildAt(0).requestFocus();
     }
     private View card(Item item,int slot){
         Context c=getContext();

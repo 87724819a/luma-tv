@@ -32,6 +32,8 @@ final class WidgetBoard extends FrameLayout {
         MainActivity.App app(String pkg);View art(String pkg);
         void launch(String pkg);void start(Intent intent);
         SharedPreferences prefs();Activity activity();
+        /** True once, shortly after the TV was switched on: the caller may take the focus. */
+        boolean takeWakeFocus();
     }
     static String title(String id){switch(id){case "recent":return "Recently used";case "news_sz":case "news_ts":return NewsWidget.name(id);case "house":return "Smart Home";case "inputs":return "Inputs";case "upnext":return "Up Next";case "weather":return "Weather";case "music":return "Now Playing";default:return "Control";}}
     static String glyph(String id){switch(id){case "recent":return "play";case "news_sz":case "news_ts":return "news";case "house":return "home";case "inputs":return "hdmi";case "upnext":return "tv";case "weather":return "partly";case "music":return "note";default:return "gear";}}

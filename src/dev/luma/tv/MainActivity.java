@@ -126,6 +126,10 @@ public final class MainActivity extends Activity {
         light=pale(variant(homeStyle()));
         IntentFilter filter=new IntentFilter();filter.addAction(Intent.ACTION_PACKAGE_ADDED);filter.addAction(Intent.ACTION_PACKAGE_REMOVED);filter.addAction(Intent.ACTION_PACKAGE_CHANGED);filter.addDataScheme("package");
         registerReceiver(packages,filter);
+        // Switched on: the first of the recently used apps takes the focus (Westfalen skin), on a fresh start too.
+        wakeAt=System.currentTimeMillis();
+        IntentFilter screen=new IntentFilter(Intent.ACTION_SCREEN_ON);
+        if(Build.VERSION.SDK_INT>=33)registerReceiver(screenOn,screen,Context.RECEIVER_NOT_EXPORTED);else registerReceiver(screenOn,screen);
         updater=Updater.get(this);
         createShell();
         // Back from Settings → Language: the page reopens on the row, now in the new language.
@@ -188,7 +192,7 @@ public final class MainActivity extends Activity {
         wallpaper.pauseAmbient();wallpaper.rest();syncSnowfall();
     }
     @Override public void onWindowFocusChanged(boolean focused) { super.onWindowFocusChanged(focused);if(wallpaper!=null)wallpaper.syncAmbient();syncSnowfall(); }
-    @Override protected void onDestroy() { if(updater!=null)updater.unlisten(updateListener); try{unregisterReceiver(packages);}catch(IllegalArgumentException ignored){} if(wallpaper!=null){wallpaper.pauseAmbient();wallpaper.surfaceThread.quitSafely();}super.onDestroy(); handler.removeCallbacksAndMessages(null); loader.shutdownNow();appLoader.shutdownNow(); if(sonic!=null)sonic.release(); }
+    @Override protected void onDestroy() { if(updater!=null)updater.unlisten(updateListener); try{unregisterReceiver(packages);}catch(IllegalArgumentException ignored){} try{unregisterReceiver(screenOn);}catch(IllegalArgumentException ignored){} if(wallpaper!=null){wallpaper.pauseAmbient();wallpaper.surfaceThread.quitSafely();}super.onDestroy(); handler.removeCallbacksAndMessages(null); loader.shutdownNow();appLoader.shutdownNow(); if(sonic!=null)sonic.release(); }
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         String date=intent.getStringExtra("luma.date");
@@ -897,7 +901,30 @@ public final class MainActivity extends Activity {
         return best;
     }
     /** What the Home widgets need from the launcher: sizes, colours, sounds, the hero line and app details. */
+    /* ---------- Switching on ---------- */
+    /** When the TV was switched on (or Luma started); 0 once the recent apps took the focus. For a minute after,
+     *  the "Recently used" widget focuses its first app as soon as it shows; later it no longer steals the focus. */
+    private long wakeAt;
+    private final BroadcastReceiver screenOn=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent i){
+        wakeAt=System.currentTimeMillis();handler.postDelayed(MainActivity.this::focusRecentOnWake,700);}};
+    boolean takeWakeFocus(){
+        if(wakeAt==0||System.currentTimeMillis()-wakeAt>60000||!page.equals("home")||overlay!=null){return false;}
+        wakeAt=0;return true;
+    }
+    /** The widget may already show (Luma stayed in front while the TV slept): focus its first app now. */
+    private void focusRecentOnWake(){
+        if(board==null||wakeAt==0)return;
+        UpNextWidget recent=findRecent(board);
+        if(recent!=null)recent.focusFirstOnWake();
+    }
+    private UpNextWidget findRecent(View v){
+        if(v instanceof UpNextWidget&&((UpNextWidget)v).recentOnly&&v.isShown())return (UpNextWidget)v;
+        if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++){UpNextWidget r=findRecent(g.getChildAt(i));if(r!=null)return r;}}
+        return null;
+    }
+
     private final WidgetBoard.Host boardHost=new WidgetBoard.Host(){
+        public boolean takeWakeFocus(){return MainActivity.this.takeWakeFocus();}
         public float unit(){return unit;}
         public boolean light(){return light;}
         public boolean motion(){return MainActivity.this.motion();}
