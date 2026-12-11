@@ -20,6 +20,8 @@ final class WeatherWidget extends Widget {
     static final long FRESH=30*60000L;
     static final float PAD=18,SLOTS_Y=114;
     final TextView city,temp,condition,range,error,rainLine,extra;
+    /** Type and symbol scale: 1, or larger for the wide Weather. */
+    final float k;
     final Glyph glyph;
     final LinearLayout slots;
     final View divider;
@@ -30,20 +32,22 @@ final class WeatherWidget extends Widget {
     WeatherWidget(Context context,WidgetBoard.Host host){this(context,host,WidgetBoard.width("weather"));}
     WeatherWidget(Context context,WidgetBoard.Host host,float width){
         super(context,host,width);
-        Glyph pin=new Glyph(context).kind("pin").color(ink(0xB3));addView(pin,pos(10,10,PAD,18));
-        city=text(city(),13,ink(0xE6),"sans-serif-medium");addView(city,pos(150,16,PAD+15,15));
-        temp=text("—",44,ink(0xFF),"sans-serif-light");temp.setLetterSpacing(-.03f);addView(temp,pos(140,50,PAD-3,36));
-        glyph=new Glyph(context).kind("partly").color(ink(0xF2));addView(glyph,pos(34,34,w-PAD-34,14));
-        condition=text("",12.5f,ink(0xD9),"sans-serif-medium");condition.setGravity(Gravity.END);addView(condition,pos(140,16,w-PAD-140,56));
-        range=text("",12,ink(0x99),"sans-serif");range.setGravity(Gravity.END);addView(range,pos(140,15,w-PAD-140,76));
+        // The wide Weather beside the news (Home draws that row smaller) gets larger type and symbols.
+        k=width>=440?1.18f:1f;
+        Glyph pin=new Glyph(context).kind("pin").color(ink(0xB3));addView(pin,pos(10*k,10*k,PAD,18));
+        city=text(city(),13*k,ink(0xE6),"sans-serif-medium");addView(city,pos(170,16*k,PAD+15*k,15));
+        temp=text("—",44*k,ink(0xFF),"sans-serif-light");temp.setLetterSpacing(-.03f);addView(temp,pos(150,50*k,PAD-3,36-2*(k-1)*10));
+        glyph=new Glyph(context).kind("partly").color(ink(0xF2));addView(glyph,pos(34*k,34*k,w-PAD-34*k,12));
+        condition=text("",12.5f*k,ink(0xD9),"sans-serif-medium");condition.setGravity(Gravity.END);addView(condition,pos(160,16*k,w-PAD-160,56));
+        range=text("",12*k,ink(0x99),"sans-serif");range.setGravity(Gravity.END);addView(range,pos(160,15*k,w-PAD-160,56+20*k));
         // Between the temperature and the conditions, where the card is wide enough: feels like, wind and rain.
         // Rain on top, a little larger; feels like and wind side by side under it.
-        rainLine=text("",15,ink(0xE6),"sans-serif-medium");rainLine.setGravity(Gravity.CENTER);
-        rainLine.setVisibility(w>=360?VISIBLE:GONE);addView(rainLine,pos(170,20,w/2-85,44));
-        extra=text("",11.5f,ink(0xB3),"sans-serif-medium");extra.setGravity(Gravity.CENTER);
-        extra.setVisibility(w>=360?VISIBLE:GONE);addView(extra,pos(170,16,w/2-85,70));
+        rainLine=text("",15*k,ink(0xE6),"sans-serif-medium");rainLine.setGravity(Gravity.CENTER);
+        rainLine.setVisibility(w>=360?VISIBLE:GONE);addView(rainLine,pos(190,20*k,w/2-95,42));
+        extra=text("",11.5f*k,ink(0xB3),"sans-serif-medium");extra.setGravity(Gravity.CENTER);
+        extra.setVisibility(w>=360?VISIBLE:GONE);addView(extra,pos(190,16*k,w/2-95,44+24*k));
         divider=new View(context);divider.setBackgroundColor(ink(0x1F));addView(divider,pos(w-PAD*2,1,PAD,103));
-        slots=new LinearLayout(context);addView(slots,pos(w-PAD*2,62,PAD,SLOTS_Y));
+        slots=new LinearLayout(context);addView(slots,pos(w-PAD*2,62*k,PAD,k>1?SLOTS_Y-4:SLOTS_Y));
         error=text("",12.5f,ink(0x99),"sans-serif");error.setGravity(Gravity.CENTER);error.setVisibility(GONE);addView(error,pos(w-PAD*2,16,PAD,134));
         setFocusable(true);setFocusableInTouchMode(true);setSoundEffectsEnabled(false);setPivotX(px(w/2));setPivotY(px(WidgetBoard.ROW_H/2));
         setOnFocusChangeListener((v,f)->{focused=f;paintFocus();if(f){heroNow();host.step(0);}});
@@ -139,14 +143,14 @@ final class WeatherWidget extends Widget {
                 for(int i=first;i<Math.min(first+5,times.length());i++){
                     LinearLayout col=new LinearLayout(getContext());col.setOrientation(LinearLayout.VERTICAL);col.setGravity(Gravity.CENTER_HORIZONTAL);
                     String t=times.getString(i),label=daily?(i==first?"Today":dayName.format(in.parse(t))):(i==0&&fresh?"Now":t.substring(11,13));
-                    TextView l=text(label,11,ink(0x99),"sans-serif-medium");l.setGravity(Gravity.CENTER);col.addView(l,new LinearLayout.LayoutParams(-1,px(14)));
+                    TextView l=text(label,11*k,ink(0x99),"sans-serif-medium");l.setGravity(Gravity.CENTER);col.addView(l,new LinearLayout.LayoutParams(-1,px(14*k)));
                     boolean isDay=daily||series.optJSONArray("is_day")==null||series.getJSONArray("is_day").optInt(i,1)==1;
-                    Glyph g=new Glyph(getContext()).kind(Glyph.weather(codes.optInt(i),isDay)).color(ink(0xE6));LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(px(19),px(19));gp.topMargin=px(5);gp.bottomMargin=px(5);col.addView(g,gp);
+                    Glyph g=new Glyph(getContext()).kind(Glyph.weather(codes.optInt(i),isDay)).color(ink(0xE6));LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(px(19*k),px(19*k));gp.topMargin=px(4);gp.bottomMargin=px(4);col.addView(g,gp);
                     TextView v;
                     if(daily){String hi=deg(series.getJSONArray("temperature_2m_max").getDouble(i)),lo=deg(series.getJSONArray("temperature_2m_min").getDouble(i));
-                        SpannableString s=new SpannableString(hi+" "+lo);s.setSpan(new ForegroundColorSpan(ink(0x80)),hi.length()+1,s.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);v=text("",12,ink(0xF2),"sans-serif-medium");v.setText(s);}
-                    else v=text(deg(series.getJSONArray("temperature_2m").getDouble(i)),12.5f,ink(0xF2),"sans-serif-medium");
-                    v.setGravity(Gravity.CENTER);col.addView(v,new LinearLayout.LayoutParams(-1,px(16)));
+                        SpannableString s=new SpannableString(hi+" "+lo);s.setSpan(new ForegroundColorSpan(ink(0x80)),hi.length()+1,s.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);v=text("",12*k,ink(0xF2),"sans-serif-medium");v.setText(s);}
+                    else v=text(deg(series.getJSONArray("temperature_2m").getDouble(i)),12.5f*k,ink(0xF2),"sans-serif-medium");
+                    v.setGravity(Gravity.CENTER);col.addView(v,new LinearLayout.LayoutParams(-1,px(16*k)));
                     slots.addView(col,new LinearLayout.LayoutParams(0,-1,1));
                 }
             }catch(Exception ignored){}
