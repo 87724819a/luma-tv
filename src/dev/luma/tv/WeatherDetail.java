@@ -30,7 +30,7 @@ final class WeatherDetail {
             int k=e.getKeyCode();
             if(e.getAction()==KeyEvent.ACTION_UP&&(k==KeyEvent.KEYCODE_DPAD_CENTER||k==KeyEvent.KEYCODE_ENTER||k==KeyEvent.KEYCODE_BACK)){dialog.dismiss();return true;}
             return k==KeyEvent.KEYCODE_DPAD_CENTER||k==KeyEvent.KEYCODE_ENTER||super.dispatchKeyEvent(e);}};
-        root.setBackgroundColor(0xBF101216); // Home stays faintly visible behindroot.setFocusable(true);root.setFocusableInTouchMode(true);
+        root.setBackgroundColor(0xFF101216); // opaque: Home does not show throughroot.setFocusable(true);root.setFocusableInTouchMode(true);
         status=text("Loading the forecast…",16,SOFT,"sans-serif");status.setGravity(Gravity.CENTER);root.addView(status,pos(960,24,0,258));
         dialog.setContentView(root);
         Window w=dialog.getWindow();

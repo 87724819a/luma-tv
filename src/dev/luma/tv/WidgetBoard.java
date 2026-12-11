@@ -96,7 +96,7 @@ final class WidgetBoard extends FrameLayout {
     int index;boolean active;
 
     /** The pinned Weather on the right of the wider, scaled row; what the other widgets leave stays open between. */
-    static float pinnedWidth(float scale){return 414;}
+    static float pinnedWidth(float scale){return 452;}
     /** Below 1 when Home draws the row smaller (MainActivity: twelve apps under the widgets). */
     final float scale;
     WidgetBoard(Context context,Host host,ArrayList<ArrayList<String>> layout,int start){this(context,host,layout,start,1);}
